@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+
+html { background: #0B0D10; }
+
+body {
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: #0B0D10;
+}
+
+button, input { font: inherit; }
