@@ -4,9 +4,8 @@ import { decodeChallenge } from '@/utils/challenge';
 import { getDailyRiddle } from '@/utils/getDailyRiddle';
 
 export const runtime = 'edge';
-export const alt = 'Riddled daily cultural riddle';
-export const size = { width: 1200, height: 630 };
-export const contentType = 'image/png';
+
+const imageSize = { width: 1200, height: 630 };
 
 export function GET(request: Request) {
   const payload = decodeChallenge(new URL(request.url).searchParams.get('c'));
@@ -44,6 +43,6 @@ export function GET(request: Request) {
         <div style={{ display: 'flex', color: '#A1A1AA', fontSize: 24, letterSpacing: 3 }}>PLAY TODAY&apos;S RIDDLE</div>
       </div>
     ),
-    size,
+    imageSize,
   );
 }
