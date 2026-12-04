@@ -13,7 +13,9 @@ export type GameStatus = 'playing' | 'solved' | 'failed';
 export type PlayerState = {
   riddleId: string;
   date: string;
-  startedAt: number;
+  startedAt: number | null;
+  /** A riddle remains hidden until the player deliberately begins it. */
+  hasStarted: boolean;
   endedAt: number | null;
   status: GameStatus;
   unlockedClues: 1 | 2 | 3;

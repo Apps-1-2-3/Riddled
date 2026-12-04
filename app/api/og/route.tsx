@@ -1,20 +1,15 @@
 import { ImageResponse } from 'next/og';
 import { riddles } from '@/data/riddles';
-import { decodeChallenge } from '@/utils/challenge';
 import { getDailyRiddle } from '@/utils/getDailyRiddle';
 
 export const runtime = 'edge';
 
 const imageSize = { width: 1200, height: 630 };
 
-export function GET(request: Request) {
-  const payload = decodeChallenge(new URL(request.url).searchParams.get('c'));
-  const challengedRiddle = payload ? riddles.find((riddle) => riddle.id === payload.riddleId) : null;
-  const riddle = challengedRiddle ?? getDailyRiddle();
+export function GET() {
+  const riddle = getDailyRiddle();
   const riddleNumber = Math.max(1, riddles.findIndex((entry) => entry.id === riddle.id) + 1);
-  const challengeText = payload && challengedRiddle
-    ? `Solved in ${payload.cluesUsed} Clue${payload.cluesUsed === 1 ? '' : 's'} (${payload.timeSeconds}s). Think you can beat it?`
-    : 'Three clues. One answer. A new cultural riddle every day.';
+  const challengeText = 'Three clues. One answer. A new cultural riddle every day.';
 
   return new ImageResponse(
     (

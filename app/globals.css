@@ -15,3 +15,24 @@ body {
 }
 
 button, input { font: inherit; }
+textarea { font: inherit; }
+
+.riddled-shell {
+  --r-bg: #0B0D10;
+  --r-nav: #0B0D10;
+  --r-card: #13161C;
+  --r-surface: #0E1116;
+  --r-text: #F3F4F6;
+  --r-muted: #A1A1AA;
+  --r-border: rgba(243, 244, 246, .13);
+}
+
+.riddled-shell[data-theme='light'] {
+  --r-bg: #F7F6F2;
+  --r-nav: #FFFDF8;
+  --r-card: #FFFFFF;
+  --r-surface: #F0EEE9;
+  --r-text: #1D1E20;
+  --r-muted: #66666A;
+  --r-border: rgba(29, 30, 32, .16);
+}

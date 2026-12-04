@@ -2,16 +2,9 @@ import type { Metadata } from 'next';
 import { RiddledGame } from '@/components/riddled-game';
 import { getSiteUrl } from '@/utils/siteUrl';
 
-type HomePageProps = { searchParams: { c?: string | string[] } };
-
-// Metadata depends on the optional challenge token in the incoming URL.
-export const dynamic = 'force-dynamic';
-
-export function generateMetadata({ searchParams }: HomePageProps): Metadata {
+export function generateMetadata(): Metadata {
   const siteUrl = getSiteUrl();
-  const challenge = typeof searchParams.c === 'string' ? searchParams.c : undefined;
   const imageUrl = new URL('/api/og', siteUrl);
-  if (challenge) imageUrl.searchParams.set('c', challenge);
 
   return {
     metadataBase: new URL(siteUrl),
