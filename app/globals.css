@@ -18,6 +18,7 @@ button, input { font: inherit; }
 textarea { font: inherit; }
 
 .riddled-shell {
+  --r-accent: #f59e0b;
   --r-bg: #0B0D10;
   --r-nav: #0B0D10;
   --r-card: #13161C;
@@ -28,6 +29,8 @@ textarea { font: inherit; }
 }
 
 .riddled-shell[data-theme='light'] {
+  color-scheme: light;
+  --r-accent: #92400e;
   --r-bg: #F7F6F2;
   --r-nav: #FFFDF8;
   --r-card: #FFFFFF;
@@ -35,4 +38,131 @@ textarea { font: inherit; }
   --r-text: #1D1E20;
   --r-muted: #66666A;
   --r-border: rgba(29, 30, 32, .16);
+}
+
+.campaign-lit-path {
+  filter: drop-shadow(0 0 5px #f59e0b);
+}
+
+.campaign-level-lit {
+  box-shadow: 0 0 19px #f59e0b70;
+}
+
+.campaign-mist {
+  --mist-silver: #a2b7d5;
+  --mist-warm: #d9b782;
+  --mist-cover: rgb(91 113 141 / .93);
+  --mist-crest: #c9d9e9;
+  --mist-feather: 38px;
+  --cursor-x: -200px;
+  --cursor-y: -200px;
+  --cursor-active: 0;
+  --mist-boundary-mask: linear-gradient(to right, transparent var(--mist-edge),
+    #0005 calc(var(--mist-edge) + var(--mist-feather) * .4),
+    black calc(var(--mist-edge) + var(--mist-feather)));
+  pointer-events: none;
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: var(--mist-boundary-mask);
+  mask-image: var(--mist-boundary-mask);
+}
+
+.riddled-shell[data-theme='light'] .campaign-mist {
+  --mist-silver: #a8b9cc;
+  --mist-warm: #ffe9c9;
+  --mist-cover: rgb(182 198 215 / .93);
+  --mist-crest: #fffaf0;
+}
+
+.campaign-mist-base,
+.campaign-mist-layer,
+.campaign-mist-art,
+.campaign-mist-ambient {
+  position: absolute;
+  inset: 0;
+}
+
+.campaign-mist-base {
+  --mist-dispersion: .85;
+}
+.campaign-mist-cover {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent, var(--mist-cover) 52px,
+    var(--mist-cover) 225px, transparent 100%);
+}
+.campaign-mist-wind {
+  position: absolute;
+  display: block;
+  inset: 0 auto auto 0;
+  max-width: none;
+  will-change: transform;
+  animation: campaign-mist-wind 36s linear infinite;
+}
+.campaign-mist-wind-bank {
+  filter: blur(15px);
+  opacity: .52;
+}
+.campaign-mist-wind-ribbons {
+  filter: blur(8px);
+  opacity: .39;
+  animation-duration: 23s;
+  animation-delay: -9s;
+}
+.campaign-mist-layer-0 { opacity: .25; }
+.campaign-mist-layer-1 { opacity: .31; --mist-dispersion: .74; }
+.campaign-mist-layer-2 { opacity: .43; --mist-dispersion: .96; }
+
+.campaign-mist-base,
+.campaign-mist-layer-1,
+.campaign-mist-layer-2 {
+  --mist-pointer-mask: radial-gradient(150px circle at var(--cursor-x) var(--cursor-y),
+    rgb(0 0 0 / calc(1 - var(--cursor-active) * var(--mist-dispersion))) 0%,
+    rgb(0 0 0 / calc(1 - var(--cursor-active) * var(--mist-dispersion) * .8)) 35%,
+    black 100%);
+  -webkit-mask-image: var(--mist-pointer-mask);
+  mask-image: var(--mist-pointer-mask);
+}
+
+.campaign-mist-art {
+  right: auto;
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.campaign-mist-silhouette { display: block; filter: blur(12px); }
+.campaign-mist-layer-0 .campaign-mist-silhouette { filter: blur(19px); }
+.campaign-mist-layer-2 .campaign-mist-silhouette,
+.campaign-mist-wisp { filter: blur(7px); }
+
+.campaign-mist-ambient {
+  --mist-drift-x: 55px;
+  --mist-drift-y: -9px;
+  animation: campaign-mist-drift 12s ease-in-out infinite alternate both;
+}
+.campaign-mist-layer-0 .campaign-mist-ambient { --mist-drift-x: -27px; animation-duration: 17s; }
+.campaign-mist-layer-2 .campaign-mist-ambient { --mist-drift-x: -47px; --mist-drift-y: 9px; animation-duration: 8s; }
+
+.campaign-mist-wisp {
+  position: absolute;
+  opacity: .75;
+}
+
+@keyframes campaign-mist-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--mist-drift-x), var(--mist-drift-y), 0); }
+}
+
+@keyframes campaign-mist-wind {
+  from { transform: translate3d(-640px, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campaign-mist { --mist-edge: var(--mist-settled-edge) !important; }
+  .campaign-mist-ambient { animation: none; }
+  .campaign-mist-wind { animation: none; will-change: auto; }
+  .campaign-mist-art { will-change: auto; }
 }

@@ -1,0 +1,165 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import type { ActiveCampaign, Campaign, CampaignLevel, Terrain } from '@/data/campaigns';
+import { campaignAwards, levelCount, terrainComplete, terrainUnlocked, type LevelStats } from '@/utils/campaignProgress';
+import { formatClock } from '@/utils/getDailyRiddle';
+import { RiddledShell } from '@/components/riddled-shell';
+import { ThemeBadge } from './campaign-art';
+import { LevelRunner } from './level-runner';
+import { TerrainTrack } from './terrain-track';
+import { useCampaignProgress } from './use-campaign-progress';
+
+const primary = 'inline-flex min-h-11 items-center justify-center rounded-lg bg-amber-500 px-5 text-sm font-bold text-[#191104] hover:bg-amber-400';
+
+function CampaignCard({ campaign, total, done, earned }: {
+  campaign: Campaign;
+  total: number;
+  done: number;
+  earned: number[];
+}) {
+  const active = campaign.status === 'active';
+  return <article className="flex flex-col rounded-2xl border border-[color:var(--r-border)] bg-[var(--r-card)] p-5 sm:p-7">
+    <div className="flex items-start justify-between gap-2">
+      <div>
+        {!active && <p className="mb-2 font-mono text-xs uppercase tracking-widest text-[var(--r-muted)]">Coming soon</p>}
+        <h2 className="font-serif text-3xl font-bold">{campaign.title}</h2>
+        <p className="mt-3 max-w-xs text-sm leading-6 text-[var(--r-muted)]">{campaign.description}</p>
+      </div>
+      <ThemeBadge earned={earned} sports={campaign.slug === 'sports'} className="w-20 shrink-0 sm:w-24" />
+    </div>
+    <div className="mt-auto pt-7">
+      <div className="flex justify-between gap-2 font-mono text-xs text-[var(--r-muted)]">
+        <span>{done} / {total} Riddles</span><span>{earned.length}/3 badge slices</span>
+      </div>
+      <div role="progressbar" aria-label={`${campaign.title} campaign progress`} aria-valuenow={done} aria-valuemin={0} aria-valuemax={total}
+        className="my-3 h-2 overflow-hidden rounded-full bg-[var(--r-surface)]">
+        <div className="h-full rounded-full bg-amber-500 transition-[width]" style={{ width: `${done / total * 100}%` }} />
+      </div>
+      {active ? <Link href={`/campaigns/${campaign.slug}`} className={primary}>{done ? 'Continue campaign' : 'Play campaign'} →</Link>
+        : <span className="inline-flex min-h-11 items-center text-sm text-[var(--r-muted)]">Locked</span>}
+    </div>
+  </article>;
+}
+
+function ActiveCampaignCard({ campaign }: { campaign: ActiveCampaign }) {
+  const { progress } = useCampaignProgress(campaign);
+  const total = levelCount(campaign) * 3;
+  return <CampaignCard campaign={campaign} total={total} done={Object.keys(progress).length * 3} earned={campaignAwards(campaign, progress).badgeSlices} />;
+}
+
+export function CampaignHub({ campaigns }: { campaigns: readonly Campaign[] }) {
+  return <RiddledShell section="campaigns">
+    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
+      <h1 className="font-serif text-4xl font-bold sm:text-5xl">Campaigns</h1>
+      <p className="mt-3 text-[var(--r-muted)]">Play three riddles per level and earn a badge slice in each terrain.</p>
+      <div className="mt-8 grid gap-5 md:grid-cols-2">
+        {campaigns.map((campaign) => campaign.status === 'active'
+          ? <ActiveCampaignCard key={campaign.slug} campaign={campaign} />
+          : <CampaignCard key={campaign.slug} campaign={campaign} total={campaign.plannedRiddles} done={0} earned={[]} />)}
+      </div>
+    </main>
+  </RiddledShell>;
+}
+
+type Summary = {
+  level: CampaignLevel;
+  stats: LevelStats;
+  terrainIndex: number;
+  award: boolean;
+};
+
+function CompletionDialog({ summary, terrain, totals, earned, onContinue }: {
+  summary: Summary;
+  terrain: Terrain;
+  totals: Pick<LevelStats, 'clues_used' | 'elapsed_seconds'>;
+  earned: number[];
+  onContinue: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dialog.current?.showModal(); }, []);
+  const last = summary.level.riddles[2];
+  const master = earned.length === 3;
+  return <dialog ref={dialog} onCancel={(event) => { event.preventDefault(); onContinue(); }} aria-labelledby="campaign-summary-title"
+    className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border border-[color:var(--r-border)] bg-[var(--r-card)] p-6 text-[var(--r-text)] shadow-2xl backdrop:bg-black/65">
+    <h2 id="campaign-summary-title" className="font-serif text-3xl font-bold">Level {summary.level.number} Complete</h2>
+    <p className="mt-2 font-mono text-sm text-[var(--r-accent)]">{summary.stats.clues_used}/9 clues · {formatClock(summary.stats.elapsed_seconds)}</p>
+    <p className="mt-4 text-sm text-[var(--r-muted)]"><strong className="text-[var(--r-text)]">{last.answer}.</strong> {last.explanation}</p>
+    {summary.award && <section className="mt-5 border-t border-[color:var(--r-border)] pt-4">
+      <h3 className="font-serif text-xl font-bold">Terrain Summary</h3>
+      <p className="mt-1 text-sm">{terrain.title} · 30 riddles</p>
+      <p className="mt-1 font-mono text-sm text-[var(--r-muted)]">{totals.clues_used}/90 clues · {formatClock(totals.elapsed_seconds)}</p>
+      <ThemeBadge earned={earned} reveal={summary.terrainIndex + 1} className="mx-auto mt-3 w-32" />
+      <p className="text-center font-bold text-[var(--r-accent)]">{master ? 'Films Master Badge unlocked' : `Slice ${summary.terrainIndex + 1}/3 unlocked`}</p>
+    </section>}
+    <button type="button" onClick={onContinue} className={`mt-6 w-full ${primary}`}>Continue on Map →</button>
+  </dialog>;
+}
+
+export function CampaignGame({ campaign }: { campaign: ActiveCampaign }) {
+  const { ready, userId, progress, complete, syncFailed } = useCampaignProgress(campaign);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [level, setLevel] = useState<CampaignLevel | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [newlyCleared, setNewlyCleared] = useState<number | null>(null);
+  const awards = campaignAwards(campaign, progress);
+  const nextTerrain = campaign.terrains.findIndex((terrain) => !terrainComplete(terrain, progress));
+  const availableTerrain = nextTerrain < 0 ? campaign.terrains.length - 1 : nextTerrain;
+  const terrainIndex = selected !== null && terrainUnlocked(campaign, selected, progress) ? selected : availableTerrain;
+  const terrain = campaign.terrains[terrainIndex];
+
+  function finish(stats: LevelStats) {
+    if (!level) return;
+    const completedTerrain = campaign.terrains.findIndex((entry) => entry.levels.includes(level));
+    const entry = campaign.terrains[completedTerrain];
+    const award = !terrainComplete(entry, progress) && terrainComplete(entry, { ...progress, [level.number]: stats });
+    complete(level.number, stats);
+    setSummary({ level, stats, terrainIndex: completedTerrain, award });
+  }
+
+  function continueOnMap() {
+    if (!summary) return;
+    setNewlyCleared(summary.level.number);
+    const nextIndex = summary.terrainIndex + 1;
+    setSelected(summary.award && nextIndex < campaign.terrains.length ? nextIndex : summary.terrainIndex);
+    setSummary(null);
+    setLevel(null);
+  }
+
+  const storageKey = `riddled:campaign:run:${campaign.slug}:${userId ?? 'guest'}:${level?.number}`;
+  const summaryTerrain = summary ? campaign.terrains[summary.terrainIndex] : null;
+  const totals = summaryTerrain?.levels.reduce((total, item) => ({
+    clues_used: total.clues_used + (progress[item.number]?.clues_used ?? 0),
+    elapsed_seconds: total.elapsed_seconds + (progress[item.number]?.elapsed_seconds ?? 0),
+  }), { clues_used: 0, elapsed_seconds: 0 });
+
+  return <RiddledShell section="campaigns">
+    {ready && level ? <LevelRunner key={storageKey} level={level} storageKey={storageKey} onBack={() => setLevel(null)} onComplete={finish} />
+      : <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+        <Link href="/campaigns" className="inline-flex min-h-11 items-center text-sm text-[var(--r-muted)] hover:text-[var(--r-text)]">← All campaigns</Link>
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <div>
+            <h1 className="font-serif text-4xl font-bold sm:text-5xl">{campaign.title}</h1>
+            <p className="mt-3 text-[var(--r-muted)]">{campaign.description}</p>
+          </div>
+          <ThemeBadge earned={awards.badgeSlices} className="w-24 shrink-0 sm:w-32" />
+        </div>
+        <div role="group" aria-label="Select terrain" className="mb-6 grid gap-2 sm:grid-cols-3">
+          {campaign.terrains.map((entry, index) => {
+            const unlocked = terrainUnlocked(campaign, index, progress);
+            return <button key={entry.title} type="button" disabled={!ready || !unlocked} aria-pressed={index === terrainIndex}
+              onClick={() => { setSelected(index); setNewlyCleared(null); }}
+              className={`rounded-xl border bg-[var(--r-card)] px-4 py-3 text-left ${index === terrainIndex ? 'border-amber-500' : 'border-[color:var(--r-border)]'} disabled:opacity-65`}>
+              <span className="block font-serif text-lg font-bold">{entry.title}</span>
+              <span className="block font-mono text-xs text-[var(--r-muted)]">Slice {index + 1}/3 · {awards.badgeSlices.includes(index + 1) ? 'Earned' : unlocked ? 'Unlocked' : 'Locked'}</span>
+            </button>;
+          })}
+        </div>
+        {ready ? <TerrainTrack key={terrain.title} terrain={terrain} progress={progress} newlyCleared={newlyCleared} onPlay={setLevel} />
+          : <p role="status" className="rounded-xl border border-[color:var(--r-border)] p-6 text-[var(--r-muted)]">Loading campaign progress…</p>}
+        {syncFailed && <p role="status" className="mt-4 text-sm text-[var(--r-muted)]">Cloud sync is unavailable. Progress is saved on this device and will retry.</p>}
+      </main>}
+    {summary && summaryTerrain && totals && <CompletionDialog summary={summary} terrain={summaryTerrain} totals={totals} earned={awards.badgeSlices} onContinue={continueOnMap} />}
+  </RiddledShell>;
+}

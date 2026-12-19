@@ -1,0 +1,43 @@
+import type { ActiveCampaign, CampaignLevel, Terrain } from '@/data/campaigns';
+
+export type LevelStats = { clues_used: number; elapsed_seconds: number; completed_at: string };
+export type CampaignProgress = Partial<Record<number, LevelStats>>;
+
+export function levelCount(campaign: ActiveCampaign) {
+  return campaign.terrains.reduce((count, terrain) => count + terrain.levels.length, 0);
+}
+
+export function terrainComplete(terrain: Terrain, progress: CampaignProgress) {
+  return terrain.levels.every(({ number }) => Boolean(progress[number]));
+}
+
+export function terrainUnlocked(campaign: ActiveCampaign, index: number, progress: CampaignProgress) {
+  return campaign.terrains.slice(0, index).every((terrain) => terrainComplete(terrain, progress));
+}
+
+export function levelUnlocked(terrain: Terrain, level: CampaignLevel, progress: CampaignProgress) {
+  const index = terrain.levels.indexOf(level);
+  return index >= 0 && terrain.levels.slice(0, index).every(({ number }) => Boolean(progress[number]));
+}
+
+export function campaignAwards(campaign: ActiveCampaign, progress: CampaignProgress) {
+  return {
+    unlockedTerrains: campaign.terrains.flatMap((_, index) => terrainUnlocked(campaign, index, progress) ? [index + 1] : []),
+    badgeSlices: campaign.terrains.flatMap((terrain, index) => terrainComplete(terrain, progress) ? [index + 1] : []),
+  };
+}
+
+export function sanitizeProgress(value: unknown, maxLevel: number): CampaignProgress {
+  if (!value || typeof value !== 'object') return {};
+  const progress: CampaignProgress = {};
+  for (const [key, stat] of Object.entries(value)) {
+    const level = Number(key);
+    if (!Number.isInteger(level) || level < 1 || level > maxLevel || !stat) continue;
+    const { clues_used, elapsed_seconds, completed_at } = stat as Partial<LevelStats>;
+    if (typeof clues_used !== 'number' || !Number.isInteger(clues_used) || clues_used < 3 || clues_used > 9) continue;
+    if (typeof elapsed_seconds !== 'number' || !Number.isInteger(elapsed_seconds) || elapsed_seconds < 0 || elapsed_seconds > 2_147_483_647) continue;
+    if (typeof completed_at !== 'string' || !Number.isFinite(Date.parse(completed_at))) continue;
+    progress[level] = { clues_used, elapsed_seconds, completed_at };
+  }
+  return progress;
+}

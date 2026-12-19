@@ -4,7 +4,7 @@ import type { User } from '@supabase/supabase-js';
 import { FormEvent, useEffect, useState } from 'react';
 import { createClient } from '@/utils/supabase/client';
 
-type Profile = { display_name: string; rating: number };
+type Profile = { display_name: string };
 type Tab = 'login' | 'signup';
 
 function AuthModal({ onClose }: { onClose: () => void }) {
@@ -68,7 +68,7 @@ export function AuthControl() {
     if (!currentUser) { setProfile(null); return; }
     const supabase = createClient();
     if (!supabase) return;
-    const { data } = await supabase.from('profiles').select('display_name, rating').eq('id', currentUser.id).single();
+    const { data } = await supabase.from('profiles').select('display_name').eq('id', currentUser.id).single();
     if (data) { setProfile(data); setDisplayName(data.display_name); }
   }
   useEffect(() => {
@@ -87,5 +87,5 @@ export function AuthControl() {
   async function signOut() { const supabase = createClient(); if (supabase) await supabase.auth.signOut(); setMenuOpen(false); }
   if (!user) return <>{open && <AuthModal onClose={() => setOpen(false)} />}<button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-lg bg-amber-500 px-4 text-sm font-bold text-[#191104] hover:bg-amber-400">Sign In</button></>;
   const name = profile?.display_name || user.user_metadata.display_name || user.email?.split('@')[0] || 'Player';
-  return <div className="relative"><button type="button" onClick={() => setMenuOpen((current) => !current)} aria-expanded={menuOpen} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[color:var(--r-border)] px-3 text-sm font-semibold hover:bg-[var(--r-surface)]"><span className="max-w-24 truncate">{name}</span><span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-mono text-xs text-amber-600 dark:text-amber-300">{profile?.rating ?? 1000}</span></button>{menuOpen && <div className="absolute right-0 z-40 mt-2 w-72 rounded-xl border border-[color:var(--r-border)] bg-[var(--r-card)] p-3 shadow-xl">{editing ? <form onSubmit={saveName}><label className="mb-1 block text-xs text-[var(--r-muted)]" htmlFor="display-name">Display name</label><input id="display-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} className="min-h-11 w-full rounded-lg border border-[color:var(--r-border)] bg-[var(--r-surface)] px-3 text-base outline-none focus:border-amber-500" /><div className="mt-2 flex gap-2"><button className="min-h-11 rounded-lg bg-amber-500 px-3 text-sm font-bold text-[#191104]">Save</button><button type="button" onClick={() => setEditing(false)} className="min-h-11 px-3 text-sm text-[var(--r-muted)]">Cancel</button></div></form> : <><button type="button" onClick={() => { setEditing(true); setStatus(''); }} className="min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-[var(--r-surface)]">Edit Display Name</button><button type="button" onClick={signOut} className="min-h-11 w-full rounded-lg px-3 text-left text-sm text-red-500 hover:bg-[var(--r-surface)]">Sign Out</button></>}{status && <p className="mt-2 text-xs text-[var(--r-muted)]">{status}</p>}</div>}</div>;
+  return <div className="relative"><button type="button" onClick={() => setMenuOpen((current) => !current)} aria-expanded={menuOpen} className="inline-flex min-h-11 items-center rounded-full border border-[color:var(--r-border)] px-3 text-sm font-semibold hover:bg-[var(--r-surface)]"><span className="max-w-24 truncate">{name}</span></button>{menuOpen && <div className="absolute right-0 z-40 mt-2 w-72 rounded-xl border border-[color:var(--r-border)] bg-[var(--r-card)] p-3 shadow-xl">{editing ? <form onSubmit={saveName}><label className="mb-1 block text-xs text-[var(--r-muted)]" htmlFor="display-name">Display name</label><input id="display-name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} className="min-h-11 w-full rounded-lg border border-[color:var(--r-border)] bg-[var(--r-surface)] px-3 text-base outline-none focus:border-amber-500" /><div className="mt-2 flex gap-2"><button className="min-h-11 rounded-lg bg-amber-500 px-3 text-sm font-bold text-[#191104]">Save</button><button type="button" onClick={() => setEditing(false)} className="min-h-11 px-3 text-sm text-[var(--r-muted)]">Cancel</button></div></form> : <><button type="button" onClick={() => { setEditing(true); setStatus(''); }} className="min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-[var(--r-surface)]">Edit Display Name</button><button type="button" onClick={signOut} className="min-h-11 w-full rounded-lg px-3 text-left text-sm text-red-500 hover:bg-[var(--r-surface)]">Sign Out</button></>}{status && <p className="mt-2 text-xs text-[var(--r-muted)]">{status}</p>}</div>}</div>;
 }

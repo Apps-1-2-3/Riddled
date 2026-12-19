@@ -75,7 +75,7 @@ function typoThreshold(candidate: string): number {
  * Checks only exact allowed answers and obvious spelling errors. It does not
  * perform semantic, keyword, or partial-answer matching.
  */
-export function checkGuess(input: string, riddle: Riddle): GuessEvaluation {
+export function checkGuess(input: string, riddle: Pick<Riddle, 'answer' | 'acceptedAliases'>): GuessEvaluation {
   const normalisedInput = normaliseGuess(input);
   const candidates = [riddle.answer, ...riddle.acceptedAliases]
     .map(normaliseGuess)
