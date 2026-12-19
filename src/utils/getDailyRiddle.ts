@@ -8,7 +8,7 @@ export function getLocalDateKey(date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-/** Returns today’s riddle, or the most recently dated one when the list has no exact match. */
+/** Returns today's scheduled riddle, cycling from the first one after the schedule ends. */
 export function getDailyRiddle(date = new Date(), availableRiddles: Riddle[] = riddles): Riddle {
   if (availableRiddles.length === 0) {
     throw new Error('At least one riddle is required.');
@@ -18,7 +18,13 @@ export function getDailyRiddle(date = new Date(), availableRiddles: Riddle[] = r
   const exactMatch = availableRiddles.find((riddle) => riddle.date === today);
   if (exactMatch) return exactMatch;
 
-  return [...availableRiddles].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const ordered = [...availableRiddles].sort((a, b) => a.date.localeCompare(b.date));
+  const last = ordered[ordered.length - 1];
+  if (today <= last.date) return last;
+
+  // Subtract calendar dates at UTC midnight to avoid DST-length days.
+  const daysAfterSchedule = (Date.parse(today) - Date.parse(last.date)) / 86_400_000;
+  return ordered[(daysAfterSchedule - 1) % ordered.length];
 }
 
 /** Milliseconds remaining until the next midnight in the player’s local timezone. */
