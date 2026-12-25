@@ -16,7 +16,7 @@ create table if not exists public.campaign_progress (
   campaign_slug text not null check (campaign_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(campaign_slug) <= 64),
   terrain_index int not null check (terrain_index >= 0),
   level_number int not null check (level_number > 0),
-  clues_used int not null check (clues_used between 3 and 9),
+  clues_used int not null check (clues_used between 1 and 32767),
   elapsed_seconds int not null check (elapsed_seconds >= 0),
   completed_at timestamptz not null default now(),
   primary key (user_id, campaign_slug, level_number)
@@ -31,6 +31,8 @@ where terrain_index is null;
 alter table public.campaign_progress alter column terrain_index set not null;
 alter table public.campaign_progress drop constraint if exists campaign_progress_terrain_index_check;
 alter table public.campaign_progress add constraint campaign_progress_terrain_index_check check (terrain_index >= 0);
+alter table public.campaign_progress drop constraint if exists campaign_progress_clues_used_check;
+alter table public.campaign_progress add constraint campaign_progress_clues_used_check check (clues_used between 1 and 32767);
 
 -- Protect best results when different devices upsert the same row at once.
 create or replace function public.merge_daily_progress_result()

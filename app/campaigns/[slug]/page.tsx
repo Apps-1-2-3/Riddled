@@ -4,7 +4,7 @@ import { CampaignGame } from '@/components/campaigns/campaigns';
 import { campaigns } from '@/data/campaigns';
 
 export function generateStaticParams() {
-  return campaigns.filter((campaign) => campaign.status === 'active').map(({ slug }) => ({ slug }));
+  return campaigns.map(({ slug }) => ({ slug }));
 }
 
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
@@ -14,6 +14,6 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
 
 export default function CampaignPage({ params }: { params: { slug: string } }) {
   const campaign = campaigns.find(({ slug }) => slug === params.slug);
-  if (!campaign || campaign.status !== 'active') notFound();
+  if (!campaign) notFound();
   return <CampaignGame campaign={campaign} />;
 }

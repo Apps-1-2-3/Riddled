@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { campaigns } from '../data/campaigns';
 import { checkGuess, normaliseGuess } from './checkGuess';
-import { campaignAwards, levelUnlocked, sanitizeProgress, type CampaignProgress } from './campaignProgress';
+import { campaignAwards, countRiddles, levelUnlocked, maxClues, sanitizeProgress, type CampaignProgress } from './campaignProgress';
+import { indexProgress } from './userProgress';
 
 const films = campaigns.find((campaign) => campaign.slug === 'films');
-if (films?.status !== 'active') throw new Error('Films campaign is missing');
+if (!films) throw new Error('Films campaign is missing');
 
 const result = { clues_used: 5, elapsed_seconds: 76, completed_at: '2027-01-02T00:00:00Z' };
 
@@ -38,5 +39,32 @@ describe('Films campaign', () => {
 
   it('drops invalid or out-of-range stored records', () => {
     expect(sanitizeProgress({ 1: result, 2: { ...result, clues_used: -1 }, 31: result }, 30)).toEqual({ 1: result });
+  });
+});
+
+describe.each(['chess', 'football'])('%s campaign', (slug) => {
+  const campaign = campaigns.find((entry) => entry.slug === slug);
+  if (!campaign) throw new Error(`Missing campaign ${slug}`);
+
+  it('ships three five-level terrains with one riddle per level', () => {
+    const levels = campaign.terrains.flatMap((terrain) => terrain.levels);
+    expect(campaign.terrains.map(({ levels }) => countRiddles(levels))).toEqual([5, 5, 5]);
+    expect(levels.map(({ number }) => number)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
+    expect(levels.every(({ riddles }) => riddles.length === 1 && riddles[0].clues.length === 3)).toBe(true);
+    expect(new Set(levels.map(({ riddles }) => riddles[0].id)).size).toBe(15);
+    expect(maxClues(countRiddles(campaign.terrains[0].levels))).toBe(15);
+  });
+
+  it('restores one- and two-clue wins and unlocks terrain after level five and ten', () => {
+    const progress: CampaignProgress = {};
+    for (let level = 1; level <= 15; level++) {
+      const row = { ...result, campaign_slug: slug, level_number: level, terrain_index: Math.floor((level - 1) / 5), clues_used: level % 2 + 1 };
+      progress[level] = indexProgress([], [row]).campaigns[`${slug}:${level}`];
+      expect(progress[level]?.clues_used).toBe(row.clues_used);
+      if (level === 4) expect(campaignAwards(campaign, progress).unlockedTerrains).toEqual([1]);
+      if (level === 5) expect(campaignAwards(campaign, progress)).toEqual({ unlockedTerrains: [1, 2], badgeSlices: [1] });
+      if (level === 10) expect(campaignAwards(campaign, progress)).toEqual({ unlockedTerrains: [1, 2, 3], badgeSlices: [1, 2] });
+    }
+    expect(campaignAwards(campaign, progress).badgeSlices).toEqual([1, 2, 3]);
   });
 });

@@ -9,13 +9,15 @@ import type { LevelStats } from '@/utils/campaignProgress';
 import { readDraft, removeDraft, writeDraft } from '@/utils/progressStorage';
 
 type Totals = Pick<LevelStats, 'clues_used' | 'elapsed_seconds'>;
-type Run = { index: 0 | 1 | 2; totals: Totals; round: PlayerState };
+type Run = { index: number; totals: Totals; round: PlayerState };
 
 function loadRun(key: string, legacyKey: string, level: CampaignLevel): Run {
   const initial: Run = { index: 0, totals: { clues_used: 0, elapsed_seconds: 0 }, round: initialRound(level.riddles[0].id) };
   try {
     const saved = readDraft<Run>(key, legacyKey);
-    if (!saved || ![0, 1, 2].includes(saved.index) || saved.round.riddleId !== level.riddles[saved.index].id) return initial;
+    if (!saved || !Number.isInteger(saved.index) || saved.round?.riddleId !== level.riddles[saved.index]?.id
+      || !level.riddles[saved.index] || !Number.isFinite(saved.totals?.clues_used)
+      || !Number.isFinite(saved.totals?.elapsed_seconds)) return initial;
     return saved;
   } catch { return initial; }
 }
@@ -27,16 +29,18 @@ function completedRound(round: PlayerState): Totals {
   };
 }
 
-export function LevelRunner({ level, storageKey, legacyKey, onComplete, onBack }: {
+export function LevelRunner({ level, storageKey, legacyKey, prompt, onComplete, onBack }: {
   level: CampaignLevel;
   storageKey: string;
   legacyKey: string;
+  prompt?: string;
   onComplete: (stats: LevelStats) => void;
   onBack: () => void;
 }) {
   const [run, setRun] = useState(() => loadRun(storageKey, legacyKey, level));
   const elapsedSeconds = useRoundClock(run.round);
   const riddle = level.riddles[run.index];
+  const lastRiddle = run.index === level.riddles.length - 1;
 
   function save(next: Run) {
     setRun(next);
@@ -49,7 +53,7 @@ export function LevelRunner({ level, storageKey, legacyKey, onComplete, onBack }
   }
 
   function changeRound(round: PlayerState) {
-    if (run.index === 2 && round.status !== 'playing') {
+    if (lastRiddle && round.status !== 'playing') {
       setRun({ ...run, round });
       onComplete({ ...totalWith(round), completed_at: new Date(round.endedAt ?? Date.now()).toISOString() });
       removeDraft(storageKey);
@@ -59,7 +63,8 @@ export function LevelRunner({ level, storageKey, legacyKey, onComplete, onBack }
   }
 
   function nextRiddle() {
-    const index = run.index === 0 ? 1 : 2;
+    if (lastRiddle) return;
+    const index = run.index + 1;
     save({ index, totals: totalWith(run.round), round: initialRound(level.riddles[index].id) });
   }
 
@@ -68,15 +73,15 @@ export function LevelRunner({ level, storageKey, legacyKey, onComplete, onBack }
     <div className="mb-6 mt-3 flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="font-mono text-sm uppercase tracking-widest text-[var(--r-accent)]">Level {level.number}</p>
-        <h1 className="mt-1 font-serif text-3xl font-bold">Riddle {run.index + 1} of 3</h1>
+        <h1 className="mt-1 font-serif text-3xl font-bold">{level.riddles.length === 1 ? 'Riddle' : `Riddle ${run.index + 1} of ${level.riddles.length}`}</h1>
       </div>
       <div className="flex gap-4 font-mono text-sm">
         <div><p className="text-xs uppercase text-[var(--r-muted)]">Time</p><p className="text-lg font-bold">{formatClock(elapsedSeconds)}</p></div>
         <div><p className="text-xs uppercase text-[var(--r-muted)]">Clues</p><p className="text-lg font-bold">{run.round.hasStarted ? run.round.unlockedClues : 0}/3</p></div>
       </div>
     </div>
-    <RiddleRound key={riddle.id} campaign riddle={riddle} player={run.round} onChange={changeRound} elapsedSeconds={elapsedSeconds}>
-      {run.index < 2 && <button type="button" onClick={nextRiddle} className="mt-6 min-h-11 rounded-lg bg-amber-500 px-5 font-bold text-[#191104] hover:bg-amber-400">Next riddle →</button>}
+    <RiddleRound key={riddle.id} prompt={prompt} riddle={riddle} player={run.round} onChange={changeRound} elapsedSeconds={elapsedSeconds}>
+      {!lastRiddle && <button type="button" onClick={nextRiddle} className="mt-6 min-h-11 rounded-lg bg-amber-500 px-5 font-bold text-[#191104] hover:bg-amber-400">Next riddle →</button>}
     </RiddleRound>
   </main>;
 }

@@ -4,7 +4,7 @@ create table if not exists public.campaign_progress (
   user_id uuid not null references auth.users(id) on delete cascade,
   campaign_slug text not null check (campaign_slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(campaign_slug) <= 64),
   level_number smallint not null check (level_number > 0),
-  clues_used smallint not null check (clues_used between 3 and 9),
+  clues_used smallint not null check (clues_used between 1 and 32767),
   elapsed_seconds integer not null check (elapsed_seconds >= 0),
   completed_at timestamptz not null default now(),
   primary key (user_id, campaign_slug, level_number)

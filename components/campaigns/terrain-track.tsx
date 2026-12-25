@@ -1,37 +1,52 @@
 'use client';
 
 import { motion, useReducedMotion } from 'framer-motion';
-import { useEffect, useRef } from 'react';
-import type { CampaignLevel, Terrain } from '@/data/campaigns';
+import { useEffect, useRef, useState } from 'react';
+import type { CampaignLevel, CampaignTheme, Terrain } from '@/data/campaigns';
 import { formatClock } from '@/utils/getDailyRiddle';
-import { levelUnlocked, type CampaignProgress } from '@/utils/campaignProgress';
-import { CinemaBackdrop } from './campaign-art';
+import { levelUnlocked, maxClues, type CampaignProgress } from '@/utils/campaignProgress';
+import { TerrainBackdrop } from './campaign-art';
 import { CampaignFogOverlay } from './campaign-fog-overlay';
 
 const heights = [156, 112, 79, 118, 168, 132, 77, 105, 149, 98];
 const interval = 124;
 const padding = 78;
 
-export function TerrainTrack({ terrain, progress, newlyCleared, onPlay }: {
+export function TerrainTrack({ theme, terrain, progress, newlyCleared, onPlay }: {
+  theme: CampaignTheme;
   terrain: Terrain;
   progress: CampaignProgress;
   newlyCleared: number | null;
   onPlay: (level: CampaignLevel) => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
+  const [viewportWidth, setViewportWidth] = useState(0);
   const reduced = useReducedMotion();
   const current = terrain.levels.find((level) => !progress[level.number] && levelUnlocked(terrain, level, progress)) ?? terrain.levels[terrain.levels.length - 1];
   const currentIndex = terrain.levels.indexOf(current);
+  const gaps = Math.max(0, terrain.levels.length - 1);
+  const width = Math.max(viewportWidth, padding * 2 + interval * gaps);
+  const spacing = gaps ? (width - padding * 2) / gaps : 0;
+  const currentX = gaps ? padding + currentIndex * spacing : width / 2;
+
   useEffect(() => {
     const viewport = track.current;
     if (!viewport) return;
-    viewport.scrollTo({ left: Math.max(0, padding + currentIndex * interval - viewport.clientWidth / 2), behavior: reduced ? 'instant' : 'smooth' });
-  }, [terrain, currentIndex, reduced]);
+    const measure = () => setViewportWidth(viewport.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const viewport = track.current;
+    if (!viewport) return;
+    viewport.scrollTo({ left: Math.max(0, currentX - viewport.clientWidth / 2), behavior: reduced ? 'instant' : 'smooth' });
+  }, [terrain, currentX, reduced]);
 
   const points = terrain.levels.map((level, index) => ({
-    level, x: padding + index * interval, y: heights[index % heights.length],
+    level, x: gaps ? padding + index * spacing : width / 2, y: heights[index % heights.length],
   }));
-  const width = padding * 2 + interval * (points.length - 1);
   const retreatFrom = currentIndex > 0 && newlyCleared === points[currentIndex - 1].level.number
     ? points[currentIndex - 1].x
     : undefined;
@@ -45,7 +60,7 @@ export function TerrainTrack({ terrain, progress, newlyCleared, onPlay }: {
   return <div ref={track} role="region" aria-label={`${terrain.title} level track`} tabIndex={0}
     className="overflow-x-auto overscroll-x-contain rounded-2xl border border-[color:var(--r-border)] bg-[var(--r-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500">
     <div className="relative h-[280px]" style={{ width }}>
-      <CinemaBackdrop />
+      <TerrainBackdrop theme={theme} />
       <svg aria-hidden="true" viewBox={`0 0 ${width} 280`} className="pointer-events-none absolute inset-0 h-full w-full">
         {segments.map((d, index) => <path key={points[index].level.number} d={d} stroke="currentColor" strokeOpacity=".2" strokeWidth="3" strokeDasharray="5 8" fill="none" />)}
       </svg>
@@ -70,7 +85,7 @@ export function TerrainTrack({ terrain, progress, newlyCleared, onPlay }: {
             {level.number}
           </button>
           <span className="relative mt-2 inline-block rounded-md bg-[var(--r-surface)] px-2 py-1 font-mono text-xs text-[var(--r-text)]">
-            {stats ? <>{stats.clues_used}/9 clues<br />{formatClock(stats.elapsed_seconds)}</> : unlocked ? 'Play' : 'Locked'}
+            {stats ? <>{stats.clues_used}/{maxClues(level.riddles.length)} clues<br />{formatClock(stats.elapsed_seconds)}</> : unlocked ? 'Play' : 'Locked'}
           </span>
         </div>;
       })}

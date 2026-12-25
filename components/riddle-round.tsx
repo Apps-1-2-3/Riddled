@@ -23,12 +23,12 @@ export function useRoundClock(player: PlayerState | null) {
   return startedAt == null ? 0 : Math.max(0, Math.floor(((endedAt ?? now) - startedAt) / 1000));
 }
 
-export function RiddleRound({ riddle, player, onChange, elapsedSeconds, campaign = false, children }: {
+export function RiddleRound({ riddle, player, onChange, elapsedSeconds, prompt = 'What am I?', children }: {
   riddle: Omit<Riddle, 'date'>;
   player: PlayerState;
   onChange: (next: PlayerState) => void;
   elapsedSeconds: number;
-  campaign?: boolean;
+  prompt?: string;
   children?: ReactNode;
 }) {
   const [guess, setGuess] = useState('');
@@ -85,7 +85,7 @@ export function RiddleRound({ riddle, player, onChange, elapsedSeconds, campaign
 
   const finished = player.status !== 'playing';
   return <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-[color:var(--r-border)] bg-[var(--r-card)] p-5 shadow-xl sm:p-7">
-    <h2 className="font-serif text-2xl font-bold">{campaign ? 'Name the film, figure, or object' : 'What am I?'}</h2>
+    <h2 className="font-serif text-2xl font-bold">{prompt}</h2>
     <ol className="mt-6 space-y-3">
       {riddle.clues.map((clue, index) => {
         const open = index < player.unlockedClues;
