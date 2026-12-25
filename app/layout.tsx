@@ -9,6 +9,7 @@ const googleTagManagerId = process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-T2JX7BK4';
 export const metadata: Metadata = {
   title: 'Riddled | A daily cultural riddle',
   description: 'Three clues. One answer. A new riddle every day.',
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION?.trim() || undefined },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -17,7 +17,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 const themeKey = 'riddled:v1:theme';
 const linkClass = 'inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold';
 
-export function RiddledShell({ section, children }: { section: 'daily' | 'campaigns'; children: ReactNode }) {
+export function RiddledShell({ section, children }: { section: 'daily' | 'campaigns' | 'privacy'; children: ReactNode }) {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [howToPlayOpen, setHowToPlayOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -54,7 +54,7 @@ export function RiddledShell({ section, children }: { section: 'daily' | 'campai
     } catch { setFeedbackStatus('error'); }
   }
 
-  return <div className="riddled-shell min-h-dvh bg-[var(--r-bg)] text-[var(--r-text)]" data-theme={theme}>
+  return <div className="riddled-shell flex min-h-dvh flex-col bg-[var(--r-bg)] text-[var(--r-text)]" data-theme={theme}>
     <header className="border-b border-[color:var(--r-border)] bg-[var(--r-nav)]">
       <nav aria-label="Main navigation" className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
         <Link href="/" className="font-serif text-2xl font-bold tracking-tight">Riddled</Link>
@@ -69,6 +69,12 @@ export function RiddledShell({ section, children }: { section: 'daily' | 'campai
       </nav>
     </header>
     {children}
+    <footer className="mt-auto border-t border-[color:var(--r-border)] px-4 text-center">
+      <Link href="/privacy" aria-current={section === 'privacy' ? 'page' : undefined}
+        className="inline-flex min-h-11 items-center px-2 text-xs text-[var(--r-muted)] hover:text-[var(--r-text)] hover:underline">
+        Privacy
+      </Link>
+    </footer>
     <AnimatePresence>{howToPlayOpen && <Modal title="How to Play" onClose={() => setHowToPlayOpen(false)}><ul className="space-y-3 text-sm leading-6 text-[var(--r-muted)]"><li>The riddle stays hidden and the timer stays at 0:00 until you click <strong className="text-[var(--r-text)]">Play</strong>.</li><li>You get up to three progressive clues. Fewer clues earns a better score: clue 1 = 3/3, clue 2 = 2/3, clue 3 = 1/3.</li><li>A wrong guess or <strong className="text-[var(--r-text)]">Reveal Next Clue</strong> unlocks the next clue.</li><li>Minor spelling typos receive a free <strong className="text-[var(--r-text)]">Did you mean?</strong> prompt without costing a clue.</li><li>A new daily riddle unlocks at local midnight. Campaign levels contain three riddles and unlock in order.</li></ul></Modal>}{feedbackOpen && <Modal title="Send feedback" onClose={() => setFeedbackOpen(false)}><form onSubmit={sendFeedback}><label htmlFor="feedback" className="sr-only">Feedback message</label><textarea id="feedback" value={feedback} onChange={(event) => { setFeedback(event.target.value); setFeedbackStatus('idle'); }} rows={6} maxLength={2000} placeholder="What should Riddled do better?" className="w-full rounded-lg border border-[color:var(--r-border)] bg-[var(--r-surface)] p-3 text-base text-[var(--r-text)] outline-none focus:border-amber-500" /><div className={`mt-2 text-right font-mono text-xs ${wordCount > 250 ? 'text-red-400' : 'text-[var(--r-muted)]'}`}>{wordCount} / 250 words</div>{feedbackStatus === 'success' && <p className="mt-3 text-sm text-emerald-500">Thanks — your feedback was sent.</p>}{feedbackStatus === 'error' && <p className="mt-3 text-sm text-red-400">Couldn&apos;t send feedback. Please try again.</p>}<button type="submit" disabled={!feedback.trim() || wordCount > 250 || feedbackStatus === 'loading'} className="mt-4 min-h-11 rounded-lg bg-amber-500 px-5 font-bold text-[#191104] disabled:cursor-not-allowed disabled:opacity-50">{feedbackStatus === 'loading' ? 'Sending…' : 'Submit Feedback'}</button></form></Modal>}</AnimatePresence>
   </div>;
 }
