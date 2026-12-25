@@ -63,21 +63,35 @@ export function AuthControl() {
   const [displayName, setDisplayName] = useState('');
   const [status, setStatus] = useState('');
 
-  async function loadProfile(currentUser: User | null) {
-    setUser(currentUser);
-    if (!currentUser) { setProfile(null); return; }
-    const supabase = createClient();
-    if (!supabase) return;
-    const { data } = await supabase.from('profiles').select('display_name').eq('id', currentUser.id).single();
-    if (data) { setProfile(data); setDisplayName(data.display_name); }
-  }
   useEffect(() => {
     const supabase = createClient();
     if (!supabase) return;
-    supabase.auth.getUser().then(({ data }) => loadProfile(data.user));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => { loadProfile(session?.user ?? null); });
-    return () => listener.subscription.unsubscribe();
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    return () => data.subscription.unsubscribe();
   }, []);
+
+  const userId = user?.id;
+  useEffect(() => {
+    setProfile(null);
+    setDisplayName('');
+    setMenuOpen(false);
+    setEditing(false);
+    setStatus('');
+    if (userId) setOpen(false);
+    const supabase = createClient();
+    if (!userId || !supabase) return;
+    let active = true;
+    void (async () => {
+      const { data, error } = await supabase.from('profiles').select('display_name').eq('id', userId).single();
+      if (!active) return;
+      if (error) console.error('Could not load Riddled profile', error);
+      if (data) {
+        setProfile(data);
+        setDisplayName(data.display_name);
+      }
+    })();
+    return () => { active = false; };
+  }, [userId]);
   async function saveName(event: FormEvent) {
     event.preventDefault(); if (!user || !displayName.trim()) return;
     const supabase = createClient(); if (!supabase) return;

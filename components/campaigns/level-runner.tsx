@@ -6,14 +6,15 @@ import type { PlayerState } from '@/data/riddles';
 import { initialRound, RiddleRound, useRoundClock } from '@/components/riddle-round';
 import { formatClock } from '@/utils/getDailyRiddle';
 import type { LevelStats } from '@/utils/campaignProgress';
+import { readDraft, removeDraft, writeDraft } from '@/utils/progressStorage';
 
 type Totals = Pick<LevelStats, 'clues_used' | 'elapsed_seconds'>;
 type Run = { index: 0 | 1 | 2; totals: Totals; round: PlayerState };
 
-function loadRun(key: string, level: CampaignLevel): Run {
+function loadRun(key: string, legacyKey: string, level: CampaignLevel): Run {
   const initial: Run = { index: 0, totals: { clues_used: 0, elapsed_seconds: 0 }, round: initialRound(level.riddles[0].id) };
   try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as Run | null;
+    const saved = readDraft<Run>(key, legacyKey);
     if (!saved || ![0, 1, 2].includes(saved.index) || saved.round.riddleId !== level.riddles[saved.index].id) return initial;
     return saved;
   } catch { return initial; }
@@ -26,19 +27,20 @@ function completedRound(round: PlayerState): Totals {
   };
 }
 
-export function LevelRunner({ level, storageKey, onComplete, onBack }: {
+export function LevelRunner({ level, storageKey, legacyKey, onComplete, onBack }: {
   level: CampaignLevel;
   storageKey: string;
+  legacyKey: string;
   onComplete: (stats: LevelStats) => void;
   onBack: () => void;
 }) {
-  const [run, setRun] = useState(() => loadRun(storageKey, level));
+  const [run, setRun] = useState(() => loadRun(storageKey, legacyKey, level));
   const elapsedSeconds = useRoundClock(run.round);
   const riddle = level.riddles[run.index];
 
   function save(next: Run) {
     setRun(next);
-    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Continue in this tab. */ }
+    writeDraft(storageKey, next);
   }
 
   function totalWith(round: PlayerState): Totals {
@@ -50,7 +52,7 @@ export function LevelRunner({ level, storageKey, onComplete, onBack }: {
     if (run.index === 2 && round.status !== 'playing') {
       setRun({ ...run, round });
       onComplete({ ...totalWith(round), completed_at: new Date(round.endedAt ?? Date.now()).toISOString() });
-      try { localStorage.removeItem(storageKey); } catch { /* Stats have already been recorded. */ }
+      removeDraft(storageKey);
       return;
     }
     save({ ...run, round });

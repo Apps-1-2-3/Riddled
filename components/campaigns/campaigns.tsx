@@ -6,6 +6,9 @@ import type { ActiveCampaign, Campaign, CampaignLevel, Terrain } from '@/data/ca
 import { campaignAwards, levelCount, terrainComplete, terrainUnlocked, type LevelStats } from '@/utils/campaignProgress';
 import { formatClock } from '@/utils/getDailyRiddle';
 import { RiddledShell } from '@/components/riddled-shell';
+import { ChallengeFriend } from '@/components/challenge-friend';
+import { useUserProgress } from '@/components/progress-provider';
+import { progressPrefix } from '@/utils/userProgress';
 import { ThemeBadge } from './campaign-art';
 import { LevelRunner } from './level-runner';
 import { TerrainTrack } from './terrain-track';
@@ -70,11 +73,12 @@ type Summary = {
   award: boolean;
 };
 
-function CompletionDialog({ summary, terrain, totals, earned, onContinue }: {
+function CompletionDialog({ summary, terrain, totals, earned, slug, onContinue }: {
   summary: Summary;
   terrain: Terrain;
   totals: Pick<LevelStats, 'clues_used' | 'elapsed_seconds'>;
   earned: number[];
+  slug: string;
   onContinue: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -93,12 +97,23 @@ function CompletionDialog({ summary, terrain, totals, earned, onContinue }: {
       <ThemeBadge earned={earned} reveal={summary.terrainIndex + 1} className="mx-auto mt-3 w-32" />
       <p className="text-center font-bold text-[var(--r-accent)]">{master ? 'Films Master Badge unlocked' : `Slice ${summary.terrainIndex + 1}/3 unlocked`}</p>
     </section>}
-    <button type="button" onClick={onContinue} className={`mt-6 w-full ${primary}`}>Continue on Map →</button>
+    <div className="mt-6 flex flex-wrap items-start gap-3">
+      <ChallengeFriend path={`/campaigns/${slug}`} />
+      <button type="button" onClick={onContinue} className={`grow ${primary}`}>Continue on Map →</button>
+    </div>
   </dialog>;
 }
 
 export function CampaignGame({ campaign }: { campaign: ActiveCampaign }) {
-  const { ready, userId, progress, complete, syncFailed } = useCampaignProgress(campaign);
+  const { owner, ready } = useUserProgress();
+  return <RiddledShell section="campaigns">
+    {ready ? <CampaignSession key={owner ?? 'guest'} campaign={campaign} />
+      : <p role="status" className="mx-auto max-w-6xl px-4 py-8 text-[var(--r-muted)]">Loading campaign progress…</p>}
+  </RiddledShell>;
+}
+
+function CampaignSession({ campaign }: { campaign: ActiveCampaign }) {
+  const { userId, progress, complete, syncFailed } = useCampaignProgress(campaign);
   const [selected, setSelected] = useState<number | null>(null);
   const [level, setLevel] = useState<CampaignLevel | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -127,15 +142,16 @@ export function CampaignGame({ campaign }: { campaign: ActiveCampaign }) {
     setLevel(null);
   }
 
-  const storageKey = `riddled:campaign:run:${campaign.slug}:${userId ?? 'guest'}:${level?.number}`;
+  const storageKey = `${progressPrefix(userId)}campaign_draft_${campaign.slug}_${level?.number}`;
+  const legacyKey = `riddled:campaign:run:${campaign.slug}:${userId ?? 'guest'}:${level?.number}`;
   const summaryTerrain = summary ? campaign.terrains[summary.terrainIndex] : null;
   const totals = summaryTerrain?.levels.reduce((total, item) => ({
     clues_used: total.clues_used + (progress[item.number]?.clues_used ?? 0),
     elapsed_seconds: total.elapsed_seconds + (progress[item.number]?.elapsed_seconds ?? 0),
   }), { clues_used: 0, elapsed_seconds: 0 });
 
-  return <RiddledShell section="campaigns">
-    {ready && level ? <LevelRunner key={storageKey} level={level} storageKey={storageKey} onBack={() => setLevel(null)} onComplete={finish} />
+  return <>
+    {level ? <LevelRunner key={storageKey} level={level} storageKey={storageKey} legacyKey={legacyKey} onBack={() => setLevel(null)} onComplete={finish} />
       : <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <Link href="/campaigns" className="inline-flex min-h-11 items-center text-sm text-[var(--r-muted)] hover:text-[var(--r-text)]">← All campaigns</Link>
         <div className="mb-6 flex items-center justify-between gap-4">
@@ -148,7 +164,7 @@ export function CampaignGame({ campaign }: { campaign: ActiveCampaign }) {
         <div role="group" aria-label="Select terrain" className="mb-6 grid gap-2 sm:grid-cols-3">
           {campaign.terrains.map((entry, index) => {
             const unlocked = terrainUnlocked(campaign, index, progress);
-            return <button key={entry.title} type="button" disabled={!ready || !unlocked} aria-pressed={index === terrainIndex}
+            return <button key={entry.title} type="button" disabled={!unlocked} aria-pressed={index === terrainIndex}
               onClick={() => { setSelected(index); setNewlyCleared(null); }}
               className={`rounded-xl border bg-[var(--r-card)] px-4 py-3 text-left ${index === terrainIndex ? 'border-amber-500' : 'border-[color:var(--r-border)]'} disabled:opacity-65`}>
               <span className="block font-serif text-lg font-bold">{entry.title}</span>
@@ -156,10 +172,9 @@ export function CampaignGame({ campaign }: { campaign: ActiveCampaign }) {
             </button>;
           })}
         </div>
-        {ready ? <TerrainTrack key={terrain.title} terrain={terrain} progress={progress} newlyCleared={newlyCleared} onPlay={setLevel} />
-          : <p role="status" className="rounded-xl border border-[color:var(--r-border)] p-6 text-[var(--r-muted)]">Loading campaign progress…</p>}
+        <TerrainTrack key={terrain.title} terrain={terrain} progress={progress} newlyCleared={newlyCleared} onPlay={setLevel} />
         {syncFailed && <p role="status" className="mt-4 text-sm text-[var(--r-muted)]">Cloud sync is unavailable. Progress is saved on this device and will retry.</p>}
       </main>}
-    {summary && summaryTerrain && totals && <CompletionDialog summary={summary} terrain={summaryTerrain} totals={totals} earned={awards.badgeSlices} onContinue={continueOnMap} />}
-  </RiddledShell>;
+    {summary && summaryTerrain && totals && <CompletionDialog summary={summary} terrain={summaryTerrain} totals={totals} earned={awards.badgeSlices} slug={campaign.slug} onContinue={continueOnMap} />}
+  </>;
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import { ProgressProvider } from '@/components/progress-provider';
 import './globals.css';
 
 // GTM container IDs are designed to be public. Set NEXT_PUBLIC_GTM_ID in Vercel
@@ -24,7 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Script id="google-tag-manager-init" strategy="afterInteractive">
           {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date());`}
         </Script>
-        {children}
+        <ProgressProvider>{children}</ProgressProvider>
       </body>
     </html>
   );
