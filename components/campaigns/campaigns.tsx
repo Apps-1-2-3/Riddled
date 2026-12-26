@@ -167,7 +167,7 @@ function CampaignSession({ campaign }: { campaign: Campaign }) {
     {level ? <LevelRunner key={storageKey} level={level} storageKey={storageKey} legacyKey={legacyKey}
       prompt={campaign.theme === 'cinema' ? 'Name the film, figure, or object' : undefined}
       onBack={() => setLevel(null)} onComplete={finish} />
-      : <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      : <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <Link href="/campaigns" className="inline-flex min-h-11 items-center text-sm text-[var(--r-muted)] hover:text-[var(--r-text)]">← All campaigns</Link>
         <div className="mb-6 flex items-center justify-between gap-4">
           <div>

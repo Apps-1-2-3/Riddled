@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, type RefObject } from 'react';
+import { useEffect, useId, useRef, type CSSProperties, type RefObject } from 'react';
 
 const depths = [0.15, 0.35, 0.6];
 const mistHeight = 280;
@@ -19,9 +19,10 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-export function CampaignFogOverlay({ trackRef, width, boundary, retreatFrom }: {
+export function CampaignFogOverlay({ trackRef, length, verticalWidth, boundary, retreatFrom }: {
   trackRef: RefObject<HTMLDivElement>;
-  width: number;
+  length: number;
+  verticalWidth?: number;
   boundary: number;
   retreatFrom?: number;
 }) {
@@ -29,10 +30,10 @@ export function CampaignFogOverlay({ trackRef, width, boundary, retreatFrom }: {
   const layers = useRef<(HTMLDivElement | null)[]>([]);
   const wisps = useRef<(HTMLDivElement | null)[]>([]);
   const id = useId();
-  const bleed = Math.ceil(width * 0.62) + 80;
-  const wispCount = Math.ceil((width + bleed * 2) / wispSpacing);
+  const bleed = Math.ceil(length * 0.62) + 80;
+  const wispCount = Math.ceil((length + bleed * 2) / wispSpacing);
 
-  const targetEdge = boundary >= width ? width : boundary + nodeClearance;
+  const targetEdge = boundary >= length ? length : boundary + nodeClearance;
   const startingEdge = retreatFrom === undefined ? targetEdge : retreatFrom + nodeClearance;
 
   useEffect(() => {
@@ -42,7 +43,7 @@ export function CampaignFogOverlay({ trackRef, width, boundary, retreatFrom }: {
 
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     let edge = media.matches ? targetEdge : startingEdge;
-    let previousScroll = track.scrollLeft;
+    let previousScroll: number | undefined;
     let velocity = 0;
     let frame = 0;
     let lastTime = 0;
@@ -60,20 +61,23 @@ export function CampaignFogOverlay({ trackRef, width, boundary, retreatFrom }: {
       if (!track || !overlay) return;
       const dt = clamp(lastTime ? time - lastTime : 16.7, 1, 40);
       lastTime = time;
-      const scroll = track.scrollLeft;
+      const rect = verticalWidth || cursor ? track.getBoundingClientRect() : null;
+      const scroll = verticalWidth && rect ? clamp(-rect.top - track.clientTop, 0, length) : track.scrollLeft;
       const reduced = media.matches;
-      const speed = clamp((scroll - previousScroll) / dt, -4, 4);
+      const speed = clamp((scroll - (previousScroll ?? scroll)) / dt, -4, 4);
       previousScroll = scroll;
       velocity = reduced ? 0 : approach(velocity, speed, speed ? 45 : 135, dt);
       edge = reduced ? targetEdge : approach(edge, targetEdge, 145, dt);
       if (Math.abs(edge - targetEdge) < 0.5) edge = targetEdge;
       overlay.style.setProperty('--mist-edge', `${edge}px`);
-      overlay.style.visibility = edge >= width ? 'hidden' : '';
+      overlay.style.visibility = edge >= length ? 'hidden' : '';
 
-      if (cursor) {
-        const rect = track.getBoundingClientRect();
-        cursorX = cursor.x - rect.left - track.clientLeft + scroll;
-        cursorY = cursor.y - rect.top - track.clientTop;
+      if (cursor && rect) {
+        const x = cursor.x - rect.left - track.clientLeft;
+        const y = cursor.y - rect.top - track.clientTop;
+        // Keep the fog geometry in track coordinates when the trail turns vertical.
+        cursorX = verticalWidth ? y : x + scroll;
+        cursorY = verticalWidth ? (1 - x / verticalWidth) * mistHeight : y;
       }
       const parting = !reduced && cursor !== null && cursorX >= edge;
       cursorActive = reduced ? 0 : approach(cursorActive, parting ? 1 : 0, parting ? 70 : 135, dt);
@@ -126,7 +130,8 @@ export function CampaignFogOverlay({ trackRef, width, boundary, retreatFrom }: {
       schedule();
     }
 
-    track.addEventListener('scroll', schedule, { passive: true });
+    const scrollTarget = verticalWidth ? window : track;
+    scrollTarget.addEventListener('scroll', schedule, { passive: true });
     track.addEventListener('pointermove', move, { passive: true });
     track.addEventListener('pointerleave', leave, { passive: true });
     track.addEventListener('pointercancel', leave, { passive: true });
@@ -135,20 +140,24 @@ export function CampaignFogOverlay({ trackRef, width, boundary, retreatFrom }: {
     schedule();
     return () => {
       cancelAnimationFrame(frame);
-      track.removeEventListener('scroll', schedule);
+      scrollTarget.removeEventListener('scroll', schedule);
       track.removeEventListener('pointermove', move);
       track.removeEventListener('pointerleave', leave);
       track.removeEventListener('pointercancel', leave);
       track.removeEventListener('pointerdown', leave);
       media.removeEventListener('change', schedule);
     };
-  }, [bleed, startingEdge, targetEdge, trackRef, width]);
+  }, [bleed, startingEdge, targetEdge, trackRef, length, verticalWidth]);
 
+  const orientationStyle = verticalWidth ? {
+    width: length, height: mistHeight, right: 'auto', bottom: 'auto', transformOrigin: 'top left',
+    transform: `translateX(${verticalWidth}px) rotate(90deg) scaleY(${verticalWidth / mistHeight})`,
+  } : undefined;
   return <div ref={overlayRef} aria-hidden="true" className="campaign-mist"
-    style={{ '--mist-edge': `${startingEdge}px`, '--mist-settled-edge': `${targetEdge}px` } as React.CSSProperties}>
+    style={{ ...orientationStyle, '--mist-edge': `${startingEdge}px`, '--mist-settled-edge': `${targetEdge}px` } as CSSProperties}>
     <div className="campaign-mist-base">
       <div className="campaign-mist-cover" />
-      <svg className="campaign-mist-wind campaign-mist-wind-bank" width={width + windTileWidth} height={mistHeight}>
+      <svg className="campaign-mist-wind campaign-mist-wind-bank" width={length + windTileWidth} height={mistHeight}>
         <defs>
           <radialGradient id={`${id}-wind-glow`}>
             <stop stopColor="var(--mist-crest)" />
@@ -163,7 +172,7 @@ export function CampaignFogOverlay({ trackRef, width, boundary, retreatFrom }: {
         </defs>
         <rect width="100%" height={mistHeight} fill={`url(#${id}-wind-bank)`} />
       </svg>
-      <svg className="campaign-mist-wind campaign-mist-wind-ribbons" width={width + windTileWidth} height={mistHeight}>
+      <svg className="campaign-mist-wind campaign-mist-wind-ribbons" width={length + windTileWidth} height={mistHeight}>
         <defs>
           <linearGradient id={`${id}-wind-ribbon`} x2="0" y2="1">
             <stop stopColor="var(--mist-crest)" stopOpacity="0" />
@@ -183,7 +192,7 @@ export function CampaignFogOverlay({ trackRef, width, boundary, retreatFrom }: {
     {depths.map((depth, index) => (
       <div key={depth} className={`campaign-mist-layer campaign-mist-layer-${index}`}>
         <div className="campaign-mist-art" ref={(element) => { layers.current[index] = element; }}
-          style={{ width: width + bleed * 2, left: -bleed }}>
+          style={{ width: length + bleed * 2, left: -bleed }}>
           <div className="campaign-mist-ambient">
             <svg width="100%" height={mistHeight} className="campaign-mist-silhouette">
               <defs>

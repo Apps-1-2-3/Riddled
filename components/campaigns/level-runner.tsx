@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CampaignLevel } from '@/data/campaigns';
 import type { PlayerState } from '@/data/riddles';
 import { initialRound, RiddleRound, useRoundClock } from '@/components/riddle-round';
@@ -37,10 +37,13 @@ export function LevelRunner({ level, storageKey, legacyKey, prompt, onComplete, 
   onComplete: (stats: LevelStats) => void;
   onBack: () => void;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
   const [run, setRun] = useState(() => loadRun(storageKey, legacyKey, level));
   const elapsedSeconds = useRoundClock(run.round);
   const riddle = level.riddles[run.index];
   const lastRiddle = run.index === level.riddles.length - 1;
+
+  useEffect(() => { heading.current?.focus(); }, []);
 
   function save(next: Run) {
     setRun(next);
@@ -73,7 +76,7 @@ export function LevelRunner({ level, storageKey, legacyKey, prompt, onComplete, 
     <div className="mb-6 mt-3 flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="font-mono text-sm uppercase tracking-widest text-[var(--r-accent)]">Level {level.number}</p>
-        <h1 className="mt-1 font-serif text-3xl font-bold">{level.riddles.length === 1 ? 'Riddle' : `Riddle ${run.index + 1} of ${level.riddles.length}`}</h1>
+        <h1 ref={heading} tabIndex={-1} className="mt-1 scroll-mt-6 font-serif text-3xl font-bold">{level.riddles.length === 1 ? 'Riddle' : `Riddle ${run.index + 1} of ${level.riddles.length}`}</h1>
       </div>
       <div className="flex gap-4 font-mono text-sm">
         <div><p className="text-xs uppercase text-[var(--r-muted)]">Time</p><p className="text-lg font-bold">{formatClock(elapsedSeconds)}</p></div>
