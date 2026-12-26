@@ -20,9 +20,14 @@ export function terrainComplete(terrain: Terrain, progress: CampaignProgress) {
   return terrain.levels.every(({ number }) => Boolean(progress[number]));
 }
 
+export function levelMastered(level: CampaignLevel, stats?: LevelStats) {
+  return stats?.clues_used === level.riddles.length;
+}
+
 export function terrainMastered(terrain: Terrain, progress: CampaignProgress) {
-  return terrain.levels.length > 0
-    && terrain.levels.every((level) => progress[level.number]?.clues_used === level.riddles.length);
+  const totalRiddlesInTerrain = countRiddles(terrain.levels);
+  const totalCluesUsed = terrain.levels.reduce((total, level) => total + (progress[level.number]?.clues_used ?? 0), 0);
+  return totalRiddlesInTerrain > 0 && terrainComplete(terrain, progress) && totalCluesUsed === totalRiddlesInTerrain;
 }
 
 export function terrainUnlocked(campaign: Campaign, index: number, progress: CampaignProgress) {

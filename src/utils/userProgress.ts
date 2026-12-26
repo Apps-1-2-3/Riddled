@@ -1,5 +1,6 @@
 import type { PlayerState } from '../data/riddles';
-import { improvesLevel, sanitizeProgress, type LevelStats } from './campaignProgress';
+import type { Campaign } from '../data/campaigns';
+import { improvesLevel, maxClues, sanitizeProgress, type CampaignProgress, type LevelStats } from './campaignProgress';
 
 export type DailyResult = {
   riddle_id: number;
@@ -28,6 +29,20 @@ export function emptyProgress(): Progress {
 
 export function campaignKey(row: Pick<CampaignResult, 'campaign_slug' | 'level_number'>) {
   return `${row.campaign_slug}:${row.level_number}`;
+}
+
+export function campaignLevelProgress(campaign: Campaign, records: Progress['campaigns']): CampaignProgress {
+  const levels: CampaignProgress = {};
+  for (const terrain of campaign.terrains) {
+    for (const level of terrain.levels) {
+      const row = records[campaignKey({ campaign_slug: campaign.slug, level_number: level.number })];
+      const riddleCount = level.riddles.length;
+      if (row && row.clues_used >= riddleCount && row.clues_used <= maxClues(riddleCount)) {
+        levels[level.number] = row;
+      }
+    }
+  }
+  return levels;
 }
 
 function earlier(first: string, second: string) {

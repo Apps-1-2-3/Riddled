@@ -64,6 +64,10 @@ textarea { font: inherit; }
   filter: drop-shadow(0 0 10px rgba(168, 85, 247, .65));
 }
 
+.campaign-level-mastery .violet-badge-trim {
+  filter: drop-shadow(0 0 5px rgb(168 85 247 / .55));
+}
+
 .violet-badge-sweep {
   animation: violetShimmer 5.6s ease-in-out infinite;
 }

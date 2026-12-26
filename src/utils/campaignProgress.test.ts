@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { campaigns } from '../data/campaigns';
 import { checkGuess, normaliseGuess } from './checkGuess';
-import { campaignAwards, countRiddles, levelUnlocked, maxClues, sanitizeProgress, type CampaignProgress } from './campaignProgress';
-import { indexProgress } from './userProgress';
+import { campaignAwards, countRiddles, levelMastered, levelUnlocked, maxClues, sanitizeProgress, type CampaignProgress } from './campaignProgress';
+import { readProgress, writeProgress } from './progressStorage';
+import { campaignLevelProgress, indexProgress, mergeProgress } from './userProgress';
 
 const films = campaigns.find((campaign) => campaign.slug === 'films');
 if (!films) throw new Error('Films campaign is missing');
@@ -77,6 +78,7 @@ describe.each(['chess', 'football', 'midnight-heist', 'mind-benders'])('%s campa
 it.each(campaigns)('requires a full Clue-1 sweep to master each $title terrain', (campaign) => {
   const progress: CampaignProgress = {};
   const opening = campaign.terrains[0];
+  expect(campaign.terrains.map(({ levels }) => countRiddles(levels))).toEqual(campaign.slug === 'films' ? [30, 30, 30] : [5, 5, 5]);
   for (const level of opening.levels.slice(1)) progress[level.number] = { ...result, clues_used: level.riddles.length };
   expect(campaignAwards(campaign, progress).masteredSlices).toEqual([]);
   const first = opening.levels[0];
@@ -88,4 +90,39 @@ it.each(campaigns)('requires a full Clue-1 sweep to master each $title terrain',
     for (const level of terrain.levels) progress[level.number] = { ...result, clues_used: level.riddles.length };
   }
   expect(campaignAwards(campaign, progress).masteredSlices).toEqual([1, 2, 3]);
+});
+
+it.each(campaigns)('restores $title mastery from saved runs and sign-in data', (campaign) => {
+  const [opening, second] = campaign.terrains;
+  const sweep = [...opening.levels, ...second.levels].map((level) => ({
+    ...result,
+    campaign_slug: campaign.slug,
+    terrain_index: 0, // Older records can have the original terrain index.
+    level_number: level.number,
+    clues_used: level.riddles.length,
+  }));
+  const first = opening.levels[0];
+  const [lastOpeningLevel] = opening.levels.slice(-1);
+  const storage = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+  });
+  try {
+    const guest = indexProgress([], sweep.slice(0, opening.levels.length - 1));
+    expect(writeProgress(null, guest)).toBe(true);
+    const cached = readProgress(null);
+    const beforeSignIn = campaignLevelProgress(campaign, cached.campaigns);
+    expect(campaignAwards(campaign, beforeSignIn).masteredSlices).toEqual([]);
+    expect(levelMastered(first, beforeSignIn[first.number])).toBe(true);
+    expect(levelMastered(lastOpeningLevel, beforeSignIn[lastOpeningLevel.number])).toBe(false);
+
+    const cloud = indexProgress([], [{ ...sweep[0], clues_used: first.riddles.length + 1 }, ...sweep.slice(opening.levels.length - 1)]);
+    const signedIn = campaignLevelProgress(campaign, mergeProgress(cloud, cached).campaigns);
+    expect(campaignAwards(campaign, signedIn).masteredSlices).toEqual([1, 2]);
+    expect(levelMastered(lastOpeningLevel, signedIn[lastOpeningLevel.number])).toBe(true);
+    expect(levelMastered(first, cloud.campaigns[`${campaign.slug}:${first.number}`])).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

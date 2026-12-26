@@ -4,8 +4,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import type { CampaignLevel, CampaignTheme, Terrain } from '@/data/campaigns';
 import { formatClock } from '@/utils/getDailyRiddle';
-import { levelUnlocked, maxClues, type CampaignProgress } from '@/utils/campaignProgress';
-import { TerrainBackdrop } from './campaign-art';
+import { levelMastered, levelUnlocked, maxClues, type CampaignProgress } from '@/utils/campaignProgress';
+import { LevelMasteryRing, TerrainBackdrop } from './campaign-art';
 import { CampaignFogOverlay } from './campaign-fog-overlay';
 
 const heights = [156, 112, 79, 118, 168, 132, 77, 105, 149, 98];
@@ -77,12 +77,14 @@ export function TerrainTrack({ theme, terrain, progress, newlyCleared, onPlay }:
       {points.map(({ level, x, y }) => {
         const stats = progress[level.number];
         const unlocked = levelUnlocked(terrain, level, progress);
+        const mastered = levelMastered(level, stats);
         return <div key={level.number} className={`absolute w-[112px] -translate-x-1/2 text-center ${unlocked ? 'z-20' : ''}`} style={{ left: x, top: y - 24 }}>
           <button type="button" disabled={!unlocked} aria-current={!stats && unlocked ? 'step' : undefined}
-            aria-label={`Level ${level.number}${stats ? ', completed, replay' : unlocked ? ', play' : ', locked'}`}
+            aria-label={`Level ${level.number}${stats ? ', completed, replay' : unlocked ? ', play' : ', locked'}${mastered ? ', Clue-1 Mastery' : ''}`}
             onClick={() => onPlay(level)}
             className={`relative mx-auto grid h-12 w-12 place-items-center rounded-full border-2 font-mono font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-500 ${stats || unlocked ? 'campaign-level-lit border-amber-500 bg-amber-500 text-[#211201]' : 'border-[color:var(--r-border)] bg-[var(--r-surface)] text-[var(--r-muted)]'}`}>
             {level.number}
+            {mastered && <LevelMasteryRing />}
           </button>
           <span className="relative mt-2 inline-block rounded-md bg-[var(--r-surface)] px-2 py-1 font-mono text-xs text-[var(--r-text)]">
             {stats ? <>{stats.clues_used}/{maxClues(level.riddles.length)} clues<br />{formatClock(stats.elapsed_seconds)}</> : unlocked ? 'Play' : 'Locked'}

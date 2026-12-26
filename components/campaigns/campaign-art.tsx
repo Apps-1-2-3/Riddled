@@ -77,6 +77,13 @@ function VioletFinish({ path, ring = false }: { path: string; ring?: boolean }) 
   </g>;
 }
 
+export function LevelMasteryRing() {
+  return <svg aria-hidden="true" viewBox="0 0 120 120"
+    className="campaign-level-mastery pointer-events-none absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 overflow-visible">
+    <VioletFinish path="M60 3a57 57 0 1 1 0 114 57 57 0 1 1 0-114Z" ring />
+  </svg>;
+}
+
 const knight = 'M49 92h25v-5c-1-7-5-12-13-15l-3-5-7 3-6-5 7-8 3-7 7 5c12 2 18 10 19 21v19H49Z';
 const crestPanels = [
   { path: 'M11 39 43 29v70L28 89Q13 78 11 62Z', x: -14, y: 3 },
