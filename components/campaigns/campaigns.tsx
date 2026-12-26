@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { Campaign, CampaignLevel, Terrain } from '@/data/campaigns';
-import { campaignAwards, countRiddles, maxClues, terrainComplete, terrainUnlocked, type LevelStats } from '@/utils/campaignProgress';
+import { campaignAwards, countRiddles, improvesLevel, maxClues, terrainComplete, terrainMastered, terrainUnlocked, type LevelStats } from '@/utils/campaignProgress';
 import { formatClock } from '@/utils/getDailyRiddle';
 import { RiddledShell } from '@/components/riddled-shell';
 import { ChallengeFriend } from '@/components/challenge-friend';
@@ -21,18 +21,18 @@ function CampaignCard({ campaign }: { campaign: Campaign }) {
   const levels = campaign.terrains.flatMap((terrain) => terrain.levels);
   const total = countRiddles(levels);
   const done = countRiddles(levels.filter((level) => progress[level.number]));
-  const earned = campaignAwards(campaign, progress).badgeSlices;
+  const { badgeSlices, masteredSlices } = campaignAwards(campaign, progress);
   return <article className="flex flex-col rounded-2xl border border-[color:var(--r-border)] bg-[var(--r-card)] p-5 sm:p-7">
     <div className="flex items-start justify-between gap-2">
       <div>
         <h2 className="font-serif text-3xl font-bold">{campaign.title}</h2>
         <p className="mt-3 max-w-xs text-sm leading-6 text-[var(--r-muted)]">{campaign.description}</p>
       </div>
-      <ThemeBadge campaign={campaign} earned={earned} className="w-20 shrink-0 sm:w-24" />
+      <ThemeBadge campaign={campaign} earned={badgeSlices} mastered={masteredSlices} className="w-20 shrink-0 sm:w-24" />
     </div>
     <div className="mt-auto pt-7">
       <div className="flex justify-between gap-2 font-mono text-xs text-[var(--r-muted)]">
-        <span>{done} / {total} Riddles</span><span>{earned.length}/3 badge slices</span>
+        <span>{done} / {total} Riddles</span><span>{badgeSlices.length}/3 badge slices</span>
       </div>
       <div role="progressbar" aria-label={`${campaign.title} campaign progress`} aria-valuenow={done} aria-valuemin={0} aria-valuemax={total}
         className="my-3 h-2 overflow-hidden rounded-full bg-[var(--r-surface)]">
@@ -60,14 +60,26 @@ type Summary = {
   stats: LevelStats;
   terrainIndex: number;
   award: boolean;
+  masteryUpgrade: boolean;
+  replay: boolean;
+  improved: boolean;
 };
 
-function CompletionDialog({ campaign, summary, terrain, totals, earned, onContinue }: {
+function MasteryPill() {
+  return <span className="violet-mastery-pill inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold">
+    Violet Mastery <span aria-hidden="true">•</span> Clue-1 Sweep
+  </span>;
+}
+
+const masteryHint = 'Clear all riddles on Clue 1 to unlock the Shining Violet trim';
+
+function CompletionDialog({ campaign, summary, terrain, totals, earned, mastered, onContinue }: {
   campaign: Campaign;
   summary: Summary;
   terrain: Terrain;
   totals: Pick<LevelStats, 'clues_used' | 'elapsed_seconds'>;
   earned: number[];
+  mastered: number[];
   onContinue: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -75,17 +87,24 @@ function CompletionDialog({ campaign, summary, terrain, totals, earned, onContin
   const last = summary.level.riddles[summary.level.riddles.length - 1];
   const terrainRiddles = countRiddles(terrain.levels);
   const master = earned.length === campaign.terrains.length;
+  const slice = summary.terrainIndex + 1;
+  const terrainFinished = earned.includes(slice);
   return <dialog ref={dialog} onCancel={(event) => { event.preventDefault(); onContinue(); }} aria-labelledby="campaign-summary-title"
     className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border border-[color:var(--r-border)] bg-[var(--r-card)] p-6 text-[var(--r-text)] shadow-2xl backdrop:bg-black/65">
     <h2 id="campaign-summary-title" className="font-serif text-3xl font-bold">Level {summary.level.number} Complete</h2>
     <p className="mt-2 font-mono text-sm text-[var(--r-accent)]">{summary.stats.clues_used}/{maxClues(summary.level.riddles.length)} clues · {formatClock(summary.stats.elapsed_seconds)}</p>
+    {summary.replay && <p className="mt-2 text-sm text-[var(--r-muted)]">{summary.improved ? 'New personal best!' : 'Your previous best still stands.'}</p>}
     <p className="mt-4 text-sm text-[var(--r-muted)]"><strong className="text-[var(--r-text)]">{last.answer}.</strong> {last.explanation}</p>
-    {summary.award && <section className="mt-5 border-t border-[color:var(--r-border)] pt-4">
+    {terrainFinished && <section className="mt-5 border-t border-[color:var(--r-border)] pt-4">
       <h3 className="font-serif text-xl font-bold">Terrain Summary</h3>
       <p className="mt-1 text-sm">{terrain.title} · {terrainRiddles} riddles</p>
       <p className="mt-1 font-mono text-sm text-[var(--r-muted)]">{totals.clues_used}/{maxClues(terrainRiddles)} clues · {formatClock(totals.elapsed_seconds)}</p>
-      <ThemeBadge campaign={campaign} earned={earned} reveal={summary.terrainIndex + 1} className="mx-auto mt-3 w-32" />
-      <p className="text-center font-bold text-[var(--r-accent)]">{master ? `${campaign.badgeTitle} unlocked` : `Slice ${summary.terrainIndex + 1}/${campaign.terrains.length} unlocked`}</p>
+      <ThemeBadge campaign={campaign} earned={earned} mastered={mastered}
+        reveal={summary.award || summary.masteryUpgrade ? slice : undefined} className="mx-auto mt-3 w-32" />
+      {summary.award && <p className="text-center font-bold text-[var(--r-accent)]">{master ? `${campaign.badgeTitle} unlocked` : `Slice ${slice}/${campaign.terrains.length} unlocked`}</p>}
+      <div className="mt-2 text-center">
+        {mastered.includes(slice) ? <MasteryPill /> : <p className="text-sm text-[var(--r-muted)]">{masteryHint}.</p>}
+      </div>
     </section>}
     <div className="mt-6 flex flex-wrap items-start gap-3">
       <ChallengeFriend path={`/campaigns/${campaign.slug}`} />
@@ -118,14 +137,18 @@ function CampaignSession({ campaign }: { campaign: Campaign }) {
     if (!level) return;
     const completedTerrain = campaign.terrains.findIndex((entry) => entry.levels.includes(level));
     const entry = campaign.terrains[completedTerrain];
-    const award = !terrainComplete(entry, progress) && terrainComplete(entry, { ...progress, [level.number]: stats });
-    complete(level.number, stats);
-    setSummary({ level, stats, terrainIndex: completedTerrain, award });
+    const previous = progress[level.number];
+    const improved = improvesLevel(stats, previous);
+    const next = improved ? { ...progress, [level.number]: stats } : progress;
+    const award = !terrainComplete(entry, progress) && terrainComplete(entry, next);
+    const masteryUpgrade = !terrainMastered(entry, progress) && terrainMastered(entry, next);
+    if (improved) complete(level.number, stats);
+    setSummary({ level, stats, terrainIndex: completedTerrain, award, masteryUpgrade, replay: Boolean(previous), improved });
   }
 
   function continueOnMap() {
     if (!summary) return;
-    setNewlyCleared(summary.level.number);
+    setNewlyCleared(summary.replay ? null : summary.level.number);
     const nextIndex = summary.terrainIndex + 1;
     setSelected(summary.award && nextIndex < campaign.terrains.length ? nextIndex : summary.terrainIndex);
     setSummary(null);
@@ -151,7 +174,7 @@ function CampaignSession({ campaign }: { campaign: Campaign }) {
             <h1 className="font-serif text-4xl font-bold sm:text-5xl">{campaign.title}</h1>
             <p className="mt-3 text-[var(--r-muted)]">{campaign.description}</p>
           </div>
-          <ThemeBadge campaign={campaign} earned={awards.badgeSlices} className="w-24 shrink-0 sm:w-32" />
+          <ThemeBadge campaign={campaign} earned={awards.badgeSlices} mastered={awards.masteredSlices} className="w-24 shrink-0 sm:w-32" />
         </div>
         <div role="group" aria-label="Select terrain" className="mb-6 grid gap-2 sm:grid-cols-3">
           {campaign.terrains.map((entry, index) => {
@@ -161,12 +184,16 @@ function CampaignSession({ campaign }: { campaign: Campaign }) {
               className={`rounded-xl border bg-[var(--r-card)] px-4 py-3 text-left ${index === terrainIndex ? 'border-amber-500' : 'border-[color:var(--r-border)]'} disabled:opacity-65`}>
               <span className="block font-serif text-lg font-bold">{entry.title}</span>
               <span className="block font-mono text-xs text-[var(--r-muted)]">Slice {index + 1}/3 · {awards.badgeSlices.includes(index + 1) ? 'Earned' : unlocked ? 'Unlocked' : 'Locked'}</span>
+              {awards.masteredSlices.includes(index + 1) && <span className="mt-2 block"><MasteryPill /></span>}
             </button>;
           })}
         </div>
         <TerrainTrack key={terrain.title} theme={campaign.theme} terrain={terrain} progress={progress} newlyCleared={newlyCleared} onPlay={setLevel} />
+        {awards.badgeSlices.includes(terrainIndex + 1) && !awards.masteredSlices.includes(terrainIndex + 1)
+          && <p className="mt-3 text-sm text-[var(--r-muted)]">{masteryHint}.</p>}
         {syncFailed && <p role="status" className="mt-4 text-sm text-[var(--r-muted)]">Cloud sync is unavailable. Progress is saved on this device and will retry.</p>}
       </main>}
-    {summary && summaryTerrain && totals && <CompletionDialog campaign={campaign} summary={summary} terrain={summaryTerrain} totals={totals} earned={awards.badgeSlices} onContinue={continueOnMap} />}
+    {summary && summaryTerrain && totals && <CompletionDialog campaign={campaign} summary={summary} terrain={summaryTerrain} totals={totals}
+      earned={awards.badgeSlices} mastered={awards.masteredSlices} onContinue={continueOnMap} />}
   </>;
 }

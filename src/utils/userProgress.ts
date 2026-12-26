@@ -1,5 +1,5 @@
 import type { PlayerState } from '../data/riddles';
-import { sanitizeProgress, type LevelStats } from './campaignProgress';
+import { improvesLevel, sanitizeProgress, type LevelStats } from './campaignProgress';
 
 export type DailyResult = {
   riddle_id: number;
@@ -44,20 +44,13 @@ function bestDaily(first: DailyResult, second: DailyResult): DailyResult {
   };
 }
 
-function bestCampaign(first: CampaignResult, second: CampaignResult): CampaignResult {
-  return {
-    ...second,
-    clues_used: Math.min(first.clues_used, second.clues_used),
-    elapsed_seconds: Math.min(first.elapsed_seconds, second.elapsed_seconds),
-    completed_at: earlier(first.completed_at, second.completed_at),
-  };
-}
-
 export function mergeProgress(first: Progress, second: Progress): Progress {
   const daily = { ...first.daily };
   const campaigns = { ...first.campaigns };
   for (const [key, row] of Object.entries(second.daily)) daily[key] = daily[key] ? bestDaily(daily[key], row) : row;
-  for (const [key, row] of Object.entries(second.campaigns)) campaigns[key] = campaigns[key] ? bestCampaign(campaigns[key], row) : row;
+  for (const [key, row] of Object.entries(second.campaigns)) {
+    if (improvesLevel(row, campaigns[key])) campaigns[key] = row;
+  }
   return { daily, campaigns };
 }
 
@@ -102,8 +95,7 @@ export function progressDelta(cloud: Progress, merged: Progress): Progress {
   }
   for (const [key, row] of Object.entries(merged.campaigns)) {
     const saved = cloud.campaigns[key];
-    if (!saved || row.clues_used !== saved.clues_used || row.elapsed_seconds !== saved.elapsed_seconds
-      || row.terrain_index !== saved.terrain_index || Date.parse(row.completed_at) !== Date.parse(saved.completed_at)) delta.campaigns[key] = row;
+    if (improvesLevel(row, saved)) delta.campaigns[key] = row;
   }
   return delta;
 }

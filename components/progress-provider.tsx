@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { migrateLegacyProgress, readProgress, writeProgress } from '@/utils/progressStorage';
 import { syncProgress, upsertProgress } from '@/utils/supabase/syncProgress';
 import { createClient } from '@/utils/supabase/client';
-import { emptyProgress, mergeProgress, progressPrefix, withoutImportedGuest, type Progress } from '@/utils/userProgress';
+import { emptyProgress, mergeProgress, progressDelta, progressPrefix, withoutImportedGuest, type Progress } from '@/utils/userProgress';
 
 type ProgressView = {
   owner: string | null | undefined;
@@ -65,7 +65,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const synced = await syncProgress(client, owner, mergeProgress(local, written), isCurrent);
         if (!synced || !isCurrent()) return;
         const latest = mergeProgress(readProgress(owner), active.current.progress);
-        const combined = mergeProgress(latest, synced);
+        const combined = mergeProgress(synced, latest);
         writeProgress(owner, combined);
         writeProgress(null, withoutImportedGuest(readProgress(null), guest));
         publish({ owner, progress: combined, ready: true, syncFailed: false });
@@ -129,10 +129,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   function save(owner: string | null, records: Progress) {
     const current = active.current;
     if (current.owner !== owner) return;
-    const progress = mergeProgress(mergeProgress(readProgress(owner), current.progress), records);
+    const saved = mergeProgress(readProgress(owner), current.progress);
+    const progress = mergeProgress(saved, records);
+    const changes = progressDelta(saved, progress);
+    if (!Object.keys(changes.daily).length && !Object.keys(changes.campaigns).length) return;
     writeProgress(owner, progress);
     publish({ ...current, progress });
-    requestSync.current(records);
+    requestSync.current(changes);
   }
 
   return <ProgressContext.Provider value={{ ...view, save }}>{children}</ProgressContext.Provider>;

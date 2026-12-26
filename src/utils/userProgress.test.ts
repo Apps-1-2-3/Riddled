@@ -13,7 +13,7 @@ describe('cross-device progress', () => {
     expect(editionId('2027-03-01')).toBe(96);
   });
 
-  it('keeps solves over failures and merges the best metrics', () => {
+  it('keeps solves over failures and retains the whole campaign run with fewer clues', () => {
     const guest = indexProgress([daily], [{ ...campaign, clues_used: 4 }]);
     const cloud = indexProgress([
       { ...daily, solved: false, elapsed_seconds: 1 },
@@ -22,8 +22,25 @@ describe('cross-device progress', () => {
     const merged = mergeProgress(guest, cloud);
     expect(merged.daily[96]).toMatchObject({ solved: true, elapsed_seconds: 38 });
     expect(merged.daily[95]).toBeDefined();
-    expect(merged.campaigns['films:1']).toMatchObject({ clues_used: 4, elapsed_seconds: 45 });
+    expect(merged.campaigns['films:1']).toMatchObject({ clues_used: 4, elapsed_seconds: 60 });
     expect(Object.keys(progressDelta(cloud, merged).daily)).toEqual(['96']);
+  });
+
+  it('only sends campaign updates for fewer clues or a faster time with equal clues', () => {
+    const saved = indexProgress([], [campaign]);
+    const later = '2027-03-02T12:00:00.000Z';
+    for (const attempt of [
+      { ...campaign, clues_used: 6, elapsed_seconds: 30, completed_at: later },
+      { ...campaign, elapsed_seconds: 61, completed_at: later },
+      { ...campaign, completed_at: later },
+    ]) {
+      const merged = mergeProgress(saved, indexProgress([], [attempt]));
+      expect(merged.campaigns['films:1']).toEqual(campaign);
+      expect(progressDelta(saved, merged).campaigns).toEqual({});
+    }
+    const faster = { ...campaign, elapsed_seconds: 59, completed_at: later };
+    const merged = mergeProgress(saved, indexProgress([], [faster]));
+    expect(progressDelta(saved, merged).campaigns['films:1']).toEqual(faster);
   });
 
   it('derives streaks from consecutive solved dates with a one-day grace', () => {

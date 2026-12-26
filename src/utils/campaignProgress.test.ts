@@ -30,11 +30,11 @@ describe('Films campaign', () => {
     expect(levelUnlocked(terrain, terrain.levels[1], progress)).toBe(false);
     for (let level = 1; level <= 9; level++) progress[level] = result;
     expect(levelUnlocked(terrain, terrain.levels[9], progress)).toBe(true);
-    expect(campaignAwards(films, progress)).toEqual({ unlockedTerrains: [1], badgeSlices: [] });
+    expect(campaignAwards(films, progress)).toEqual({ unlockedTerrains: [1], badgeSlices: [], masteredSlices: [] });
     progress[10] = result;
-    expect(campaignAwards(films, progress)).toEqual({ unlockedTerrains: [1, 2], badgeSlices: [1] });
+    expect(campaignAwards(films, progress)).toEqual({ unlockedTerrains: [1, 2], badgeSlices: [1], masteredSlices: [] });
     for (let level = 11; level <= 30; level++) progress[level] = result;
-    expect(campaignAwards(films, progress)).toEqual({ unlockedTerrains: [1, 2, 3], badgeSlices: [1, 2, 3] });
+    expect(campaignAwards(films, progress)).toEqual({ unlockedTerrains: [1, 2, 3], badgeSlices: [1, 2, 3], masteredSlices: [] });
   });
 
   it('drops invalid or out-of-range stored records', () => {
@@ -42,7 +42,7 @@ describe('Films campaign', () => {
   });
 });
 
-describe.each(['chess', 'football'])('%s campaign', (slug) => {
+describe.each(['chess', 'football', 'midnight-heist', 'mind-benders'])('%s campaign', (slug) => {
   const campaign = campaigns.find((entry) => entry.slug === slug);
   if (!campaign) throw new Error(`Missing campaign ${slug}`);
 
@@ -53,6 +53,11 @@ describe.each(['chess', 'football'])('%s campaign', (slug) => {
     expect(levels.every(({ riddles }) => riddles.length === 1 && riddles[0].clues.length === 3)).toBe(true);
     expect(new Set(levels.map(({ riddles }) => riddles[0].id)).size).toBe(15);
     expect(maxClues(countRiddles(campaign.terrains[0].levels))).toBe(15);
+    for (const { riddles: [riddle] } of levels) {
+      expect(riddle.clues.every((clue) => clue.trim())).toBe(true);
+      expect(riddle.explanation.trim()).not.toBe('');
+      for (const alias of riddle.acceptedAliases) expect(checkGuess(alias, riddle).kind).toBe('CORRECT');
+    }
   });
 
   it('restores one- and two-clue wins and unlocks terrain after level five and ten', () => {
@@ -62,9 +67,25 @@ describe.each(['chess', 'football'])('%s campaign', (slug) => {
       progress[level] = indexProgress([], [row]).campaigns[`${slug}:${level}`];
       expect(progress[level]?.clues_used).toBe(row.clues_used);
       if (level === 4) expect(campaignAwards(campaign, progress).unlockedTerrains).toEqual([1]);
-      if (level === 5) expect(campaignAwards(campaign, progress)).toEqual({ unlockedTerrains: [1, 2], badgeSlices: [1] });
-      if (level === 10) expect(campaignAwards(campaign, progress)).toEqual({ unlockedTerrains: [1, 2, 3], badgeSlices: [1, 2] });
+      if (level === 5) expect(campaignAwards(campaign, progress)).toEqual({ unlockedTerrains: [1, 2], badgeSlices: [1], masteredSlices: [] });
+      if (level === 10) expect(campaignAwards(campaign, progress)).toEqual({ unlockedTerrains: [1, 2, 3], badgeSlices: [1, 2], masteredSlices: [] });
     }
     expect(campaignAwards(campaign, progress).badgeSlices).toEqual([1, 2, 3]);
   });
+});
+
+it.each(campaigns)('requires a full Clue-1 sweep to master each $title terrain', (campaign) => {
+  const progress: CampaignProgress = {};
+  const opening = campaign.terrains[0];
+  for (const level of opening.levels.slice(1)) progress[level.number] = { ...result, clues_used: level.riddles.length };
+  expect(campaignAwards(campaign, progress).masteredSlices).toEqual([]);
+  const first = opening.levels[0];
+  progress[first.number] = { ...result, clues_used: first.riddles.length + 1 };
+  expect(campaignAwards(campaign, progress)).toMatchObject({ badgeSlices: [1], masteredSlices: [] });
+  progress[first.number] = { ...result, clues_used: first.riddles.length };
+  expect(campaignAwards(campaign, progress).masteredSlices).toEqual([1]);
+  for (const terrain of campaign.terrains.slice(1)) {
+    for (const level of terrain.levels) progress[level.number] = { ...result, clues_used: level.riddles.length };
+  }
+  expect(campaignAwards(campaign, progress).masteredSlices).toEqual([1, 2, 3]);
 });

@@ -48,6 +48,36 @@ textarea { font: inherit; }
   box-shadow: 0 0 19px #f59e0b70;
 }
 
+.violet-mastery-pill {
+  color: #f5d0fe;
+  border-color: rgb(192 132 252 / .45);
+  background: rgb(126 34 206 / .2);
+}
+
+.riddled-shell[data-theme='light'] .violet-mastery-pill {
+  color: #6b21a8;
+  border-color: #d8b4fe;
+  background: #f3e8ff;
+}
+
+.violet-badge-trim {
+  filter: drop-shadow(0 0 10px rgba(168, 85, 247, .65));
+}
+
+.violet-badge-sweep {
+  animation: violetShimmer 5.6s ease-in-out infinite;
+}
+
+@keyframes violetShimmer {
+  0%, 30% { transform: translateX(-54px); opacity: 0; }
+  40% { opacity: .55; }
+  68%, 100% { transform: translateX(200px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .violet-badge-sweep { animation: none; opacity: 0; }
+}
+
 .campaign-mist {
   --mist-silver: #a2b7d5;
   --mist-warm: #d9b782;

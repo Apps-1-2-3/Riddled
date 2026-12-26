@@ -26,9 +26,9 @@ export async function syncProgress(client: Client, userId: string, local: Progre
   ]);
   if (!isCurrent()) return null;
   const cloud = indexProgress(daily, campaigns);
-  const merged = mergeProgress(local, cloud);
+  const merged = mergeProgress(cloud, local);
   const written = await upsertProgress(client, userId, progressDelta(cloud, merged), isCurrent);
-  return written ? mergeProgress(merged, written) : null;
+  return written ? mergeProgress(written, merged) : null;
 }
 
 export async function upsertProgress(client: Client, userId: string, progress: Progress, isCurrent: () => boolean) {

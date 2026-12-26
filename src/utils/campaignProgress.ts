@@ -3,6 +3,11 @@ import type { Campaign, CampaignLevel, Terrain } from '@/data/campaigns';
 export type LevelStats = { clues_used: number; elapsed_seconds: number; completed_at: string };
 export type CampaignProgress = Partial<Record<number, LevelStats>>;
 
+export function improvesLevel(candidate: LevelStats, saved?: LevelStats) {
+  return !saved || candidate.clues_used < saved.clues_used
+    || (candidate.clues_used === saved.clues_used && candidate.elapsed_seconds < saved.elapsed_seconds);
+}
+
 export function countRiddles(levels: readonly CampaignLevel[]) {
   return levels.reduce((total, level) => total + level.riddles.length, 0);
 }
@@ -13,6 +18,11 @@ export function maxClues(riddleCount: number) {
 
 export function terrainComplete(terrain: Terrain, progress: CampaignProgress) {
   return terrain.levels.every(({ number }) => Boolean(progress[number]));
+}
+
+export function terrainMastered(terrain: Terrain, progress: CampaignProgress) {
+  return terrain.levels.length > 0
+    && terrain.levels.every((level) => progress[level.number]?.clues_used === level.riddles.length);
 }
 
 export function terrainUnlocked(campaign: Campaign, index: number, progress: CampaignProgress) {
@@ -28,6 +38,7 @@ export function campaignAwards(campaign: Campaign, progress: CampaignProgress) {
   return {
     unlockedTerrains: campaign.terrains.flatMap((_, index) => terrainUnlocked(campaign, index, progress) ? [index + 1] : []),
     badgeSlices: campaign.terrains.flatMap((terrain, index) => terrainComplete(terrain, progress) ? [index + 1] : []),
+    masteredSlices: campaign.terrains.flatMap((terrain, index) => terrainMastered(terrain, progress) ? [index + 1] : []),
   };
 }
 

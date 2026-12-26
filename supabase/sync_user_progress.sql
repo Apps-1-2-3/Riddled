@@ -55,9 +55,9 @@ $$;
 create or replace function public.merge_campaign_progress_result()
 returns trigger language plpgsql set search_path = '' as $$
 begin
-  new.clues_used := least(old.clues_used, new.clues_used);
-  new.elapsed_seconds := least(old.elapsed_seconds, new.elapsed_seconds);
-  new.completed_at := least(old.completed_at, new.completed_at);
+  if (new.clues_used, new.elapsed_seconds) >= (old.clues_used, old.elapsed_seconds) then
+    return old;
+  end if;
   return new;
 end;
 $$;

@@ -2,11 +2,13 @@ import type { Riddle } from '@/data/riddles';
 import { filmLevels } from './films';
 import { chessTerrains } from './chess';
 import { footballTerrains } from './football';
+import { heistTerrains } from './midnight-heist';
+import { mindBenderTerrains } from './mind-benders';
 
 export type CampaignRiddle = Omit<Riddle, 'date'>;
 export type CampaignLevel = { number: number; riddles: readonly [CampaignRiddle, ...CampaignRiddle[]] };
 export type Terrain = { title: string; levels: readonly CampaignLevel[] };
-export type CampaignTheme = 'cinema' | 'chess' | 'football';
+export type CampaignTheme = 'cinema' | 'chess' | 'football' | 'heist' | 'paradox';
 export type Campaign = {
   slug: string;
   title: string;
@@ -44,5 +46,21 @@ export const campaigns: readonly Campaign[] = [
     theme: 'football',
     badgeTitle: 'Football Champion Badge',
     terrains: footballTerrains,
+  },
+  {
+    slug: 'midnight-heist',
+    title: 'The Midnight Heist',
+    description: 'Follow a trail of midnight clues from a shattered display case to the mastermind behind the theft.',
+    theme: 'heist',
+    badgeTitle: 'Detective Crest',
+    terrains: heistTerrains,
+  },
+  {
+    slug: 'mind-benders',
+    title: 'Mind-Benders & Paradoxes',
+    description: 'Illusions of sight, traps of time, and truths that vanish the moment you name them.',
+    theme: 'paradox',
+    badgeTitle: 'Paradox Emblem',
+    terrains: mindBenderTerrains,
   },
 ];
