@@ -2,14 +2,14 @@
 
 **Three clues. One answer. A new riddle at local midnight.**
 
-Riddled is a browser puzzle game with a daily edition and five themed campaigns. You can play as a guest, sign in to carry your progress across devices, or send a spoiler-free link to a friend.
+Riddled is a browser puzzle game with a daily edition and seven themed campaigns. You can play as a guest, sign in to carry your progress across devices, or send a spoiler-free link to a friend.
 
 [Play Riddled](https://riddled-w3.vercel.app/) · [Explore campaigns](https://riddled-w3.vercel.app/campaigns)
 
 ## What you can play
 
 - **Daily riddle.** Press Play to start the clock and reveal the first clue. Wrong guesses unlock the next clue, while close spelling mistakes offer a free confirmation. Finish to see the answer, explanation, solve time, and streak.
-- **Campaigns.** Explore 150 riddles across Films, Chess, Football, The Midnight Heist, and Mind-Benders & Paradoxes. Scroll through terrain maps, unlock levels, and earn badge slices. Replay levels to use fewer clues or improve your time.
+- **Campaigns.** Explore 120 riddles across Films, Chess, Football, The Midnight Heist, Mind-Benders & Paradoxes, Literature, and Music. Films offers six independent five-riddle stories. Unlock puzzles and replay them to use fewer clues or improve your time.
 - **Violet Mastery.** Clear a terrain using one clue per riddle to earn its violet badge slice. The game derives mastery from saved scores, so qualifying older runs count as soon as they load.
 
 ## How it works
@@ -22,7 +22,7 @@ Riddled uses **Next.js App Router, React, TypeScript, Tailwind CSS, and Framer M
 | Daily scheduling | [Calendar selection](src/utils/getDailyRiddle.ts) uses the player’s local date. [Edition IDs](src/utils/userProgress.ts) are based on calendar dates, so repeating a riddle in a future cycle still produces a separate result. |
 | Local and cross-device progress | The [progress provider](components/progress-provider.tsx) keeps guest and signed-in caches separate. On sign-in, it [merges local and cloud records](src/utils/supabase/syncProgress.ts), writes the differences, and clears imported guest records after Supabase confirms the writes. Local saves remain available when sync fails. |
 | Database safeguards | [Row-level security and composite keys](supabase/sync_user_progress.sql) scope each progress record to an account. PostgreSQL triggers preserve a solve over a failed attempt and retain the best campaign run by clues used, then elapsed time, even when two devices submit the same level. |
-| Campaign structure | Typed [campaign data](src/data/campaigns/index.ts) defines the terrains and the number of riddles per level. The same map and [mastery rules](src/utils/campaignProgress.ts) support both Films’ three-riddle levels and the other campaigns’ single-riddle levels. |
+| Campaign structure | Typed [campaign data](src/data/campaigns/index.ts) defines each stage and its puzzles. Films uses the same map and [mastery rules](src/utils/campaignProgress.ts) for its six stories and combines their results to award a collection badge. |
 
 The game evaluates guesses in the browser, which keeps play responsive without a server request for each guess. Synced results are used for personal progress and would need server-side validation before they could support competitive rankings.
 

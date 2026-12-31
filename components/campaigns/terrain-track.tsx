@@ -15,9 +15,10 @@ const verticalTrackThreshold = 700;
 const verticalInterval = 112;
 const verticalStart = 62;
 
-export function TerrainTrack({ theme, terrain, progress, newlyCleared, onPlay }: {
+export function TerrainTrack({ theme, terrain, stage, progress, newlyCleared, onPlay }: {
   theme: CampaignTheme;
   terrain: Terrain;
+  stage: number;
   progress: CampaignProgress;
   newlyCleared: number | null;
   onPlay: (level: CampaignLevel) => void;
@@ -81,7 +82,7 @@ export function TerrainTrack({ theme, terrain, progress, newlyCleared, onPlay }:
     return `M${previous.x} ${previous.y} C${middle} ${previous.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
   });
 
-  return <div ref={track} role="region" aria-label={`${terrain.title} level track`} tabIndex={vertical ? undefined : 0}
+  return <div ref={track} role="region" aria-label={`Level ${stage} puzzle track`} tabIndex={vertical ? undefined : 0}
     data-orientation={vertical ? 'vertical' : 'horizontal'}
     className={`w-full min-w-0 rounded-2xl border border-[color:var(--r-border)] bg-[var(--r-card)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 ${vertical ? 'overflow-clip' : 'overflow-x-auto overscroll-x-contain'}`}>
     {viewportWidth > 0 ? <div className="relative" style={{ width, height }}>
@@ -104,7 +105,7 @@ export function TerrainTrack({ theme, terrain, progress, newlyCleared, onPlay }:
               animate={{ pathLength: 1, opacity: 1 }} transition={{ duration: 0.7, delay: point.level.number === (newlyCleared ?? -2) + 1 ? 0.25 : 0 }} />;
         })}
       </svg>
-      {points.map(({ level, x, y }) => {
+      {points.map(({ level, x, y }, index) => {
         const stats = progress[level.number];
         const unlocked = levelUnlocked(terrain, level, progress);
         const mastered = levelMastered(level, stats);
@@ -113,11 +114,11 @@ export function TerrainTrack({ theme, terrain, progress, newlyCleared, onPlay }:
           : 'left-1/2 top-full mt-2 -translate-x-1/2';
         return <button key={level.number} ref={level === current ? currentNode : undefined} type="button"
           disabled={!unlocked} aria-current={!stats && unlocked ? 'step' : undefined}
-          aria-label={`Level ${level.number}${stats ? ', completed, replay' : unlocked ? ', play' : ', locked'}${mastered ? ', Clue-1 Mastery' : ''}`}
+          aria-label={`Puzzle ${index + 1}${stats ? ', completed, replay' : unlocked ? ', play' : ', locked'}${mastered ? ', Clue-1 Mastery' : ''}`}
           onClick={() => onPlay(level)} style={{ left: x, top: y }}
           className={`absolute h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-500 ${unlocked ? 'z-20' : ''}`}>
           <span className={`relative grid h-full w-full place-items-center rounded-full border-2 font-mono font-bold ${stats || unlocked ? 'campaign-level-lit border-amber-500 bg-amber-500 text-[#211201]' : 'border-[color:var(--r-border)] bg-[var(--r-surface)] text-[var(--r-muted)]'}`}>
-            {level.number}
+            {index + 1}
             {mastered && <LevelMasteryRing />}
           </span>
           <span className={`absolute whitespace-nowrap rounded-md bg-[var(--r-surface)] px-2 py-1 font-mono text-xs text-[var(--r-text)] ${labelPosition}`}>

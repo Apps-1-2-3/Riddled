@@ -2,7 +2,6 @@ import type { Terrain } from './index';
 
 export const footballTerrains: readonly Terrain[] = [
   {
-    title: "The Kickoff Pitch",
     levels: [
       {
         number: 1,
@@ -77,7 +76,6 @@ export const footballTerrains: readonly Terrain[] = [
     ],
   },
   {
-    title: "The Tactical Arena",
     levels: [
       {
         number: 6,
@@ -152,7 +150,6 @@ export const footballTerrains: readonly Terrain[] = [
     ],
   },
   {
-    title: "The Championship Final",
     levels: [
       {
         number: 11,

@@ -117,7 +117,8 @@ export function CampaignFogOverlay({ trackRef, length, verticalWidth, boundary, 
     }
 
     function move(event: PointerEvent) {
-      if (event.pointerType === 'touch' || event.buttons || media.matches) {
+      if (event.pointerType === 'touch') return;
+      if (event.buttons || media.matches) {
         leave();
         return;
       }
@@ -130,21 +131,40 @@ export function CampaignFogOverlay({ trackRef, length, verticalWidth, boundary, 
       schedule();
     }
 
+    function leavePointer(event: PointerEvent) {
+      if (event.pointerType !== 'touch') leave();
+    }
+
+    function touch(event: TouchEvent) {
+      if (media.matches || event.touches.length !== 1) { leave(); return; }
+      const finger = event.touches[0];
+      cursor = { x: finger.clientX, y: finger.clientY };
+      schedule();
+    }
+
     const scrollTarget = verticalWidth ? window : track;
     scrollTarget.addEventListener('scroll', schedule, { passive: true });
     track.addEventListener('pointermove', move, { passive: true });
-    track.addEventListener('pointerleave', leave, { passive: true });
-    track.addEventListener('pointercancel', leave, { passive: true });
-    track.addEventListener('pointerdown', leave, { passive: true });
+    track.addEventListener('pointerleave', leavePointer, { passive: true });
+    track.addEventListener('pointercancel', leavePointer, { passive: true });
+    track.addEventListener('pointerdown', leavePointer, { passive: true });
+    track.addEventListener('touchstart', touch, { passive: true });
+    track.addEventListener('touchmove', touch, { passive: true });
+    track.addEventListener('touchend', leave, { passive: true });
+    track.addEventListener('touchcancel', leave, { passive: true });
     media.addEventListener('change', schedule);
     schedule();
     return () => {
       cancelAnimationFrame(frame);
       scrollTarget.removeEventListener('scroll', schedule);
       track.removeEventListener('pointermove', move);
-      track.removeEventListener('pointerleave', leave);
-      track.removeEventListener('pointercancel', leave);
-      track.removeEventListener('pointerdown', leave);
+      track.removeEventListener('pointerleave', leavePointer);
+      track.removeEventListener('pointercancel', leavePointer);
+      track.removeEventListener('pointerdown', leavePointer);
+      track.removeEventListener('touchstart', touch);
+      track.removeEventListener('touchmove', touch);
+      track.removeEventListener('touchend', leave);
+      track.removeEventListener('touchcancel', leave);
       media.removeEventListener('change', schedule);
     };
   }, [bleed, startingEdge, targetEdge, trackRef, length, verticalWidth]);

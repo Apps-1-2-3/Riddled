@@ -3,54 +3,54 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useId } from 'react';
 import type { Campaign, CampaignTheme } from '@/data/campaigns';
-
-const slices = [
-  { path: 'M60 60 L60 8 A52 52 0 0 1 105 86 Z', x: 11, y: -8, label: '1', textX: 88, textY: 45 },
-  { path: 'M60 60 L105 86 A52 52 0 0 1 15 86 Z', x: 0, y: 12, label: '2', textX: 60, textY: 98 },
-  { path: 'M60 60 L15 86 A52 52 0 0 1 60 8 Z', x: -11, y: -8, label: '3', textX: 32, textY: 45 },
-];
+import { FilmEmblem } from './film-emblems';
 
 export function ThemeBadge({ campaign, earned, mastered, reveal, className }: {
-  campaign: Pick<Campaign, 'theme' | 'badgeTitle' | 'title'>;
+  campaign: Pick<Campaign, 'slug' | 'theme' | 'badgeTitle' | 'title'>;
   earned: readonly number[];
   mastered: readonly number[];
   reveal?: number;
   className?: string;
 }) {
-  const reduced = useReducedMotion();
-  const full = earned.length === slices.length;
-  const gradient = useId();
-  const badgeName = full ? campaign.badgeTitle : `${campaign.title} badge`;
-  const label = `${badgeName}, ${earned.length} of 3 slices earned${mastered.length ? `, ${mastered.length} with Violet Mastery` : ''}`;
-  if (campaign.theme !== 'cinema') {
-    return <CrestBadge theme={campaign.theme} label={label} earned={earned} mastered={mastered} reveal={reveal} className={className} />;
+  if (campaign.theme === 'cinema') {
+    return <FilmBadge slug={campaign.slug} title={campaign.badgeTitle} earned={earned.includes(1)}
+      mastered={mastered.includes(1)} reveal={reveal !== undefined} className={className} />;
   }
-  return <svg role="img" aria-label={label} viewBox="-8 -8 136 136" className={className}>
-    <defs>
-      <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="1">
-        <stop stopColor="#fde68a" />
-        <stop offset="1" stopColor="#d97706" />
-      </linearGradient>
-    </defs>
-    <circle cx="60" cy="60" r="57" fill="var(--r-surface)" stroke="currentColor" strokeOpacity=".22" />
-    {slices.map(({ path, x, y, label, textX, textY }, index) => {
-      const won = earned.includes(index + 1);
-      const animateSlice = Boolean(!reduced && reveal && (full || reveal === index + 1));
-      return <motion.g key={label}
-        initial={animateSlice ? { x, y, opacity: 0.35, scale: 0.96 } : false}
-        animate={{ x: 0, y: 0, opacity: 1, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 170, damping: 15, delay: animateSlice ? 0.15 + index * 0.12 : 0 }}>
-        <path d={path} fill={won ? `url(#${gradient})` : 'var(--r-card)'} stroke="var(--r-surface)" strokeWidth="2.8" />
-        {mastered.includes(index + 1) && <VioletFinish path={path} />}
-        <text x={textX} y={textY} textAnchor="middle" fill={won ? '#2c1805' : 'var(--r-muted)'} fontFamily="monospace" fontSize="12" fontWeight="700">{label}</text>
-      </motion.g>;
-    })}
-    <circle cx="60" cy="60" r="19" fill={full ? '#ffda80' : 'var(--r-bg)'} stroke={full ? '#b86508' : 'currentColor'} strokeOpacity={full ? 1 : 0.3} />
-    <path d="M49 57h22v12H49zm0 0-1-5 22-5 1 5zm7-2-2-5m10 3-2-5" fill="none" stroke={full ? '#2c1805' : 'var(--r-accent)'} strokeWidth="1.9" strokeLinejoin="round" />
-    {mastered.length === slices.length && <VioletFinish path="M60 3a57 57 0 1 1 0 114 57 57 0 1 1 0-114Z" ring />}
-  </svg>;
+  const label = earned.length === 3 ? campaign.badgeTitle : campaign.title + ' badge';
+  return <CrestBadge theme={campaign.theme} label={label + ', ' + earned.length + ' of 3 slices earned'
+    + (mastered.length ? ', ' + mastered.length + ' with Violet Mastery' : '')}
+    earned={earned} mastered={mastered} reveal={reveal} className={className} />;
 }
 
+export function FilmBadge({ slug, title, earned, mastered, reveal, className }: {
+  slug: string; title: string; earned: boolean; mastered: boolean; reveal?: boolean; className?: string;
+}) {
+  const reduced = useReducedMotion();
+  const id = useId();
+  const rim = 'M60 5a55 55 0 1 1 0 110 55 55 0 1 1 0-110Z';
+  const collection = slug === 'films';
+  const surface = earned ? `url(#${id}-${collection ? 'gold' : 'midnight'})` : 'var(--r-surface)';
+  return <motion.svg role="img" aria-label={title + (mastered ? ', Violet Mastery' : earned ? ', earned' : ', locked')}
+    viewBox="-8 -8 136 136" className={className}
+    initial={reveal && !reduced ? { scale: .8, opacity: .5 } : false}
+    animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 185, damping: 15 }}>
+    <defs>
+      <linearGradient id={`${id}-gold`} x2="1" y2="1">
+        <stop stopColor="#fef3c7" /><stop offset=".44" stopColor="#fbbf24" /><stop offset="1" stopColor="#d97706" />
+      </linearGradient>
+      <linearGradient id={`${id}-silver`} x2="0" y2="1">
+        <stop stopColor="#f8fafc" /><stop offset=".45" stopColor="#e2e8f0" /><stop offset="1" stopColor="#64748b" />
+      </linearGradient>
+      <radialGradient id={`${id}-midnight`}>
+        <stop stopColor="#242738" /><stop offset="1" stopColor="#0b101b" />
+      </radialGradient>
+    </defs>
+    <path d={rim} fill={surface} stroke={earned ? '#f59e0b' : '#71717a'} strokeWidth="1.6" strokeOpacity={earned ? '.86' : '.52'} />
+    <circle cx="60" cy="60" r="45" fill="none" stroke={earned ? '#b87536' : '#71717a'} strokeOpacity=".38" strokeDasharray="2 3" />
+    <FilmEmblem slug={slug} earned={earned} metalId={id} />
+    {mastered && <VioletFinish path={rim} ring />}
+  </motion.svg>;
+}
 function VioletFinish({ path, ring = false }: { path: string; ring?: boolean }) {
   const id = useId();
   return <g aria-hidden="true">
@@ -113,7 +113,24 @@ const paradoxEmblems = [
   'M49 43h22v4h-3l-2 10-5 6 5 6 2 10h3v4H49v-4h3l2-10 5-6-5-6-2-10h-3Zm6 4 3 10 2 3 2-3 3-10Zm5 20-4 8-1 4h10l-1-4Z',
   'M105 55a14 14 0 1 0 1 20l-4-2a10 10 0 1 1-1-15l-4 1 8 5 3-9Zm0 3 1 1-2 1Z',
 ];
-const crestEmblems = { chess: chessEmblems, football: footballEmblems, heist: heistEmblems, paradox: paradoxEmblems };
+const literatureEmblems = [
+  'M16 55q7-4 12 2 5-6 11-2v23q-6-3-11 1-6-4-12-1Zm2 3v17q5-2 9 1V59q-4-3-9-1Zm11 1v17q4-3 8-1V58q-4-2-8 1ZM20 62l5 1v2l-5-1zm11 1 4-1v2l-4 1z',
+  'M50 71h20l3 7v8H47v-8Zm2 4-2 4v4h20v-4l-2-4Zm3-8h10v2H55Zm3-3q-1-14 14-23-1 12-8 18l-3 1-5 8-2-1 6-11 6-5-5 2Z',
+  'M94 51l5 3 5 1 1 6 3 5-3 5-1 6-6 1-4 3-4-3-6-1-1-6-3-5 3-5 1-6 5-1Zm0 5a10 10 0 1 0 0 20 10 10 0 1 0 0-20Zm0 3 2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Z',
+];
+const musicEmblems = [
+  'M30 47q8 8-1 17l2 15q1 7-5 8-4 1-6-3l2-1q2 2 4 1t2-5l-3-17q-2-10 5-15Zm-2 6q-3 4-1 8 4-5 1-8Zm-5 11-1 3q-6 5-2 9 4 3 9 1 4-2 2-6-2-3-5-1l-1-2q6-4 9 1 3 7-4 10-7 3-12-1-7-6 5-14Zm11-8 5-2v11l-2 2q-4 1-4-2 0-2 4-3v-6l-3 1Z',
+  'M60 45a13 13 0 1 0 0 26 13 13 0 1 0 0-26Zm0 3a10 10 0 1 1 0 20 10 10 0 1 1 0-20Zm0 5a5 5 0 1 0 0 10 5 5 0 1 0 0-10Zm0 3a2 2 0 1 1 0 4 2 2 0 1 1 0-4ZM48 78h4l3-4 4 8 4-9 4 5h5v2h-6l-3-3-4 10-4-9-2 2h-5Z',
+  'M84 56q1-5 6-6v3q-3 0-3 4l3 5h8l3-5q0-4-3-4v-3q5 1 6 6l-3 8q0 9-5 13v3h5v3H87v-3h6v-3q-5-4-6-13Zm6 8 2 7 1-7Zm5 0v10l2-3 1-7Zm-6-7h10v2H89Zm-6 27 20-36 2 1-20 36z',
+];
+const crestEmblems = {
+  chess: chessEmblems,
+  football: footballEmblems,
+  heist: heistEmblems,
+  paradox: paradoxEmblems,
+  literature: literatureEmblems,
+  music: musicEmblems,
+};
 const crestRim = 'M7 36 40 25 60 14 80 25l33 11v26q-2 18-18 31l-35 23-35-23Q9 80 7 62Z';
 
 function CrestBadge({ theme, label, earned, mastered, reveal, className }: {
@@ -161,7 +178,47 @@ export function TerrainBackdrop({ theme }: { theme: CampaignTheme }) {
   if (theme === 'football') return <FootballBackdrop />;
   if (theme === 'heist') return <HeistBackdrop />;
   if (theme === 'paradox') return <ParadoxBackdrop />;
+  if (theme === 'literature') return <LiteratureBackdrop />;
+  if (theme === 'music') return <MusicBackdrop />;
   return <CinemaBackdrop />;
+}
+
+function LiteratureBackdrop() {
+  return <svg aria-hidden="true" viewBox="0 0 1000 280" preserveAspectRatio="none" className={backdropClass}>
+    <g fill="none" stroke="currentColor" strokeWidth="4">
+      {[22, 209, 396, 583, 770].map((x) => <g key={x} transform={`translate(${x} 0)`}>
+        <path d="M0 251V95a85 85 0 0 1 170 0v156M15 251V95a70 70 0 0 1 140 0v156" opacity=".6" />
+        <path d="M22 112h126m-126 51h126m-126 50h126" opacity=".45" />
+        <path d="M33 109V79h13v30m11 0V68h14v41m29 0V78h12v31m-77 51v-34h14v34m12 0v-39h12v39m43 0v-31h13v31" opacity=".37" />
+      </g>)}
+      <path d="M175 96q155-48 295 38 140-86 295-38v123q-146-54-295 28-149-82-295-28z" fill="var(--r-surface)" strokeWidth="6" />
+      <path d="M470 134v113M162 110v122q151-53 308 27 157-80 308-27V110" />
+      {[0, 21, 42, 63].map((y) => <path key={y} transform={`translate(0 ${y})`} d="M205 110q116-22 235 36m58 0q97-50 229-36" strokeWidth="3" opacity=".68" />)}
+      <path d="m818 180 11-21h45l12 21v40h-68zM829 160h45m-27 5q4-45 64-91-6 41-48 66l-11 5-10 19m17-29 31-32" strokeWidth="5" fill="var(--r-surface)" />
+      <path d="M815 227h77" strokeWidth="5" />
+    </g>
+  </svg>;
+}
+
+function MusicBackdrop() {
+  return <svg aria-hidden="true" viewBox="0 0 1000 280" preserveAspectRatio="none" className={backdropClass}>
+    <g fill="none" stroke="currentColor" strokeLinecap="round">
+      {[0, 20, 40, 60, 80].map((y) => <path key={y} transform={`translate(0 ${y})`}
+        d="M0 94c162-77 268-65 431 7s347 84 569-6" strokeWidth="3" />)}
+      <path d="M168 230q45 22 47-16L190 74q-4-36 27-59 12 29-6 55l-30 49q-37 46-1 67 36 15 52-12 10-19-10-33-17-12-31 4-8 11 2 22"
+        strokeWidth="8" />
+      <g fill="currentColor">
+        <ellipse cx="335" cy="119" rx="16" ry="11" transform="rotate(-15 335 119)" />
+        <ellipse cx="412" cy="154" rx="16" ry="11" transform="rotate(-15 412 154)" />
+        <path d="M346 119V59l77 29v66M346 59l77 29" strokeWidth="6" fill="none" />
+      </g>
+      <g transform="translate(788 139)">
+        {[104, 90, 78, 65, 50, 39].map((radius) => <circle key={radius} r={radius} strokeWidth={radius === 104 ? 5 : 2} />)}
+        <circle r="27" fill="currentColor" fillOpacity=".6" /><circle r="5" fill="var(--r-surface)" />
+      </g>
+      <path d="M269 230h103l16-13 16 26 23-47 22 67 21-79 18 62 15-37 15 21h128" strokeWidth="4" />
+    </g>
+  </svg>;
 }
 
 function CinemaBackdrop() {

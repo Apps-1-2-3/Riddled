@@ -1,36 +1,28 @@
 import type { Riddle } from '@/data/riddles';
-import { filmLevels } from './films';
 import { chessTerrains } from './chess';
 import { footballTerrains } from './football';
 import { heistTerrains } from './midnight-heist';
 import { mindBenderTerrains } from './mind-benders';
+import { literatureTerrains } from './literature';
+import { musicTerrains } from './music';
 
 export type CampaignRiddle = Omit<Riddle, 'date'>;
 export type CampaignLevel = { number: number; riddles: readonly [CampaignRiddle, ...CampaignRiddle[]] };
-export type Terrain = { title: string; levels: readonly CampaignLevel[] };
-export type CampaignTheme = 'cinema' | 'chess' | 'football' | 'heist' | 'paradox';
+export type Terrain = { levels: readonly CampaignLevel[] };
+export type CampaignTheme = 'cinema' | 'chess' | 'football' | 'heist' | 'paradox' | 'literature' | 'music';
 export type Campaign = {
   slug: string;
   title: string;
   description: string;
   theme: CampaignTheme;
   badgeTitle: string;
+  parentSlug?: 'films';
   terrains: readonly Terrain[];
 };
 
+export { filmCampaigns } from './films';
+
 export const campaigns: readonly Campaign[] = [
-  {
-    slug: 'films',
-    title: 'Films',
-    description: 'From the silver screen to the Oscar vault, follow the clues through familiar scenes and the craft behind them.',
-    theme: 'cinema',
-    badgeTitle: 'Films Master Badge',
-    terrains: [
-      { title: 'The Silver Screen', levels: filmLevels.slice(0, 10) },
-      { title: "Director’s Cut", levels: filmLevels.slice(10, 20) },
-      { title: 'The Oscar Vault', levels: filmLevels.slice(20, 30) },
-    ],
-  },
   {
     slug: 'chess',
     title: 'Chess',
@@ -62,5 +54,21 @@ export const campaigns: readonly Campaign[] = [
     theme: 'paradox',
     badgeTitle: 'Paradox Emblem',
     terrains: mindBenderTerrains,
+  },
+  {
+    slug: 'literature',
+    title: 'Literature',
+    description: "Unravel iconic characters, symbols, and stories from the world's greatest books.",
+    theme: 'literature',
+    badgeTitle: 'Literary Crest',
+    terrains: literatureTerrains,
+  },
+  {
+    slug: 'music',
+    title: 'Music',
+    description: 'From wooden strings and vinyl grooves to grand symphonies—decode the world of sound.',
+    theme: 'music',
+    badgeTitle: 'Harmonic Emblem',
+    terrains: musicTerrains,
   },
 ];

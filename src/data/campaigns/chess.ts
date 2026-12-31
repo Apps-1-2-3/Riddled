@@ -2,7 +2,6 @@ import type { Terrain } from './index';
 
 export const chessTerrains: readonly Terrain[] = [
   {
-    title: "The Opening Board",
     levels: [
       {
         number: 1,
@@ -77,7 +76,6 @@ export const chessTerrains: readonly Terrain[] = [
     ],
   },
   {
-    title: "The Tactical Middlegame",
     levels: [
       {
         number: 6,
@@ -152,7 +150,6 @@ export const chessTerrains: readonly Terrain[] = [
     ],
   },
   {
-    title: "The Grandmaster Endgame",
     levels: [
       {
         number: 11,

@@ -2,7 +2,6 @@ import type { Terrain } from './index';
 
 export const heistTerrains: readonly Terrain[] = [
   {
-    title: "The Crime Scene",
     levels: [
       {
         number: 1,
@@ -77,7 +76,6 @@ export const heistTerrains: readonly Terrain[] = [
     ],
   },
   {
-    title: "The Trail of Clues",
     levels: [
       {
         number: 6,
@@ -152,7 +150,6 @@ export const heistTerrains: readonly Terrain[] = [
     ],
   },
   {
-    title: "The Mastermind",
     levels: [
       {
         number: 11,

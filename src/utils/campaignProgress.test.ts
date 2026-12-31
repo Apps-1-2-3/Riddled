@@ -1,51 +1,53 @@
 import { describe, expect, it, vi } from 'vitest';
-import { campaigns } from '../data/campaigns';
+import { campaigns, filmCampaigns } from '../data/campaigns';
 import { checkGuess, normaliseGuess } from './checkGuess';
-import { campaignAwards, countRiddles, levelMastered, levelUnlocked, maxClues, sanitizeProgress, type CampaignProgress } from './campaignProgress';
+import { campaignAwards, countRiddles, levelMastered, maxClues, type CampaignProgress } from './campaignProgress';
 import { readProgress, writeProgress } from './progressStorage';
-import { campaignLevelProgress, indexProgress, mergeProgress } from './userProgress';
-
-const films = campaigns.find((campaign) => campaign.slug === 'films');
-if (!films) throw new Error('Films campaign is missing');
+import { campaignLevelProgress, filmCollectionProgress, indexProgress, mergeProgress } from './userProgress';
 
 const result = { clues_used: 5, elapsed_seconds: 76, completed_at: '2027-01-02T00:00:00Z' };
 
-describe('Films campaign', () => {
-  it('ships 90 unique riddles with playable clues and aliases', () => {
-    expect(films.terrains.map((terrain) => terrain.levels.length)).toEqual([10, 10, 10]);
-    const riddles = films.terrains.flatMap((terrain) => terrain.levels.flatMap((level) => [...level.riddles]));
-    expect(new Set(riddles.map(({ id }) => id)).size).toBe(90);
-    expect(new Set(riddles.map(({ answer }) => normaliseGuess(answer))).size).toBe(90);
+describe('Films collection', () => {
+  it('ships six independent five-puzzle stories with accepted answers and aliases', () => {
+    expect(filmCampaigns).toHaveLength(6);
+    const riddles = filmCampaigns.flatMap(({ terrains }) => {
+      expect(terrains).toHaveLength(1);
+      expect(terrains[0].levels.map(({ number }) => number)).toEqual([1, 2, 3, 4, 5]);
+      return terrains[0].levels.map(({ riddles }) => {
+        expect(riddles).toHaveLength(1);
+        return riddles[0];
+      });
+    });
+    expect(new Set(riddles.map(({ id }) => id)).size).toBe(30);
+    expect(new Set(riddles.map(({ answer }) => normaliseGuess(answer))).size).toBe(30);
     for (const riddle of riddles) {
       expect(riddle.clues.filter((clue) => clue.trim())).toHaveLength(3);
       expect(riddle.explanation.trim()).not.toBe('');
-      expect(checkGuess(`the ${riddle.answer.replace(/^the /i, '')}`, riddle).kind).toBe('CORRECT');
+      expect(checkGuess(riddle.answer, riddle).kind).toBe('CORRECT');
       for (const alias of riddle.acceptedAliases) expect(checkGuess(alias, riddle).kind).toBe('CORRECT');
     }
   });
 
-  it('unlocks the next level and awards a slice only after a complete terrain', () => {
-    const terrain = films.terrains[0];
-    const progress: CampaignProgress = {};
-    expect(levelUnlocked(terrain, terrain.levels[0], progress)).toBe(true);
-    expect(levelUnlocked(terrain, terrain.levels[1], progress)).toBe(false);
-    for (let level = 1; level <= 9; level++) progress[level] = result;
-    expect(levelUnlocked(terrain, terrain.levels[9], progress)).toBe(true);
-    expect(campaignAwards(films, progress)).toEqual({ unlockedTerrains: [1], badgeSlices: [], masteredSlices: [] });
-    progress[10] = result;
-    expect(campaignAwards(films, progress)).toEqual({ unlockedTerrains: [1, 2], badgeSlices: [1], masteredSlices: [] });
-    for (let level = 11; level <= 30; level++) progress[level] = result;
-    expect(campaignAwards(films, progress)).toEqual({ unlockedTerrains: [1, 2, 3], badgeSlices: [1, 2, 3], masteredSlices: [] });
-  });
-
-  it('drops invalid or out-of-range stored records', () => {
-    expect(sanitizeProgress({ 1: result, 2: { ...result, clues_used: -1 }, 31: result }, 30)).toEqual({ 1: result });
+  it('keeps archived Films scores separate and upgrades the master badge after a perfect replay', () => {
+    const archived = { ...result, campaign_slug: 'films', terrain_index: 0, level_number: 1 };
+    expect(filmCollectionProgress(filmCampaigns, indexProgress([], [archived]).campaigns))
+      .toEqual({ completed: 0, mastered: 0, riddles: 0 });
+    const rows = filmCampaigns.flatMap(({ slug, terrains }) => terrains[0].levels.map(({ number }) => ({
+      ...result, campaign_slug: slug, terrain_index: 0, level_number: number, clues_used: 1,
+    })));
+    const beforeFinish = indexProgress([], [archived, ...rows.slice(1)]);
+    expect(filmCollectionProgress(filmCampaigns, beforeFinish.campaigns))
+      .toEqual({ completed: 5, mastered: 5, riddles: 29 });
+    const finished = mergeProgress(beforeFinish, indexProgress([], [{ ...rows[0], clues_used: 2 }]));
+    expect(filmCollectionProgress(filmCampaigns, finished.campaigns))
+      .toEqual({ completed: 6, mastered: 5, riddles: 30 });
+    const replayed = mergeProgress(finished, indexProgress([], [rows[0]]));
+    expect(filmCollectionProgress(filmCampaigns, replayed.campaigns))
+      .toEqual({ completed: 6, mastered: 6, riddles: 30 });
   });
 });
-
-describe.each(['chess', 'football', 'midnight-heist', 'mind-benders'])('%s campaign', (slug) => {
-  const campaign = campaigns.find((entry) => entry.slug === slug);
-  if (!campaign) throw new Error(`Missing campaign ${slug}`);
+describe.each(campaigns)('$title campaign', (campaign) => {
+  const { slug } = campaign;
 
   it('ships three five-level terrains with one riddle per level', () => {
     const levels = campaign.terrains.flatMap((terrain) => terrain.levels);
@@ -57,6 +59,7 @@ describe.each(['chess', 'football', 'midnight-heist', 'mind-benders'])('%s campa
     for (const { riddles: [riddle] } of levels) {
       expect(riddle.clues.every((clue) => clue.trim())).toBe(true);
       expect(riddle.explanation.trim()).not.toBe('');
+      expect(checkGuess(riddle.answer, riddle).kind).toBe('CORRECT');
       for (const alias of riddle.acceptedAliases) expect(checkGuess(alias, riddle).kind).toBe('CORRECT');
     }
   });
@@ -78,7 +81,7 @@ describe.each(['chess', 'football', 'midnight-heist', 'mind-benders'])('%s campa
 it.each(campaigns)('requires a full Clue-1 sweep to master each $title terrain', (campaign) => {
   const progress: CampaignProgress = {};
   const opening = campaign.terrains[0];
-  expect(campaign.terrains.map(({ levels }) => countRiddles(levels))).toEqual(campaign.slug === 'films' ? [30, 30, 30] : [5, 5, 5]);
+  expect(campaign.terrains.map(({ levels }) => countRiddles(levels))).toEqual([5, 5, 5]);
   for (const level of opening.levels.slice(1)) progress[level.number] = { ...result, clues_used: level.riddles.length };
   expect(campaignAwards(campaign, progress).masteredSlices).toEqual([]);
   const first = opening.levels[0];

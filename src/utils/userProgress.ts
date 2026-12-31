@@ -1,6 +1,6 @@
 import type { PlayerState } from '../data/riddles';
 import type { Campaign } from '../data/campaigns';
-import { improvesLevel, maxClues, sanitizeProgress, type CampaignProgress, type LevelStats } from './campaignProgress';
+import { campaignAwards, countRiddles, improvesLevel, maxClues, sanitizeProgress, type CampaignProgress, type LevelStats } from './campaignProgress';
 
 export type DailyResult = {
   riddle_id: number;
@@ -43,6 +43,20 @@ export function campaignLevelProgress(campaign: Campaign, records: Progress['cam
     }
   }
   return levels;
+}
+
+export function filmCollectionProgress(campaigns: readonly Campaign[], records: Progress['campaigns']) {
+  let completed = 0;
+  let mastered = 0;
+  let riddles = 0;
+  for (const campaign of campaigns) {
+    const progress = campaignLevelProgress(campaign, records);
+    const awards = campaignAwards(campaign, progress);
+    if (awards.badgeSlices.length === campaign.terrains.length) completed++;
+    if (awards.masteredSlices.length === campaign.terrains.length) mastered++;
+    riddles += countRiddles(campaign.terrains.flatMap(({ levels }) => levels.filter(({ number }) => progress[number])));
+  }
+  return { completed, mastered, riddles };
 }
 
 function earlier(first: string, second: string) {

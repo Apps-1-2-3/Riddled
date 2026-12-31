@@ -29,8 +29,10 @@ function completedRound(round: PlayerState): Totals {
   };
 }
 
-export function LevelRunner({ level, storageKey, legacyKey, prompt, onComplete, onBack }: {
+export function LevelRunner({ level, stage, puzzle, storageKey, legacyKey, prompt, onComplete, onBack }: {
   level: CampaignLevel;
+  stage: number;
+  puzzle: number;
   storageKey: string;
   legacyKey: string;
   prompt?: string;
@@ -75,7 +77,7 @@ export function LevelRunner({ level, storageKey, legacyKey, prompt, onComplete, 
     <button type="button" onClick={onBack} className="min-h-11 text-sm text-[var(--r-muted)] hover:text-[var(--r-text)]">← Back to map</button>
     <div className="mb-6 mt-3 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p className="font-mono text-sm uppercase tracking-widest text-[var(--r-accent)]">Level {level.number}</p>
+        <p className="font-mono text-sm uppercase tracking-widest text-[var(--r-accent)]">Level {stage} · Puzzle {puzzle}</p>
         <h1 ref={heading} tabIndex={-1} className="mt-1 scroll-mt-6 font-serif text-3xl font-bold">{level.riddles.length === 1 ? 'Riddle' : `Riddle ${run.index + 1} of ${level.riddles.length}`}</h1>
       </div>
       <div className="flex gap-4 font-mono text-sm">

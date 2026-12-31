@@ -2,7 +2,6 @@ import type { Terrain } from './index';
 
 export const mindBenderTerrains: readonly Terrain[] = [
   {
-    title: "Tricks of the Eye",
     levels: [
       {
         number: 1,
@@ -77,7 +76,6 @@ export const mindBenderTerrains: readonly Terrain[] = [
     ],
   },
   {
-    title: "Traps of Time",
     levels: [
       {
         number: 6,
@@ -152,7 +150,6 @@ export const mindBenderTerrains: readonly Terrain[] = [
     ],
   },
   {
-    title: "The Unspoken",
     levels: [
       {
         number: 11,
